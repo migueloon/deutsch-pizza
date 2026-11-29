@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" role="img" aria-label="A long sandwich, with the German question: Welches Brot?">
+	<rect width="840" height="360" fill="#1c1c1c" />
+	<g>
+		<rect x="170" y="206" width="500" height="40" rx="18" fill="#a9773f" />
+		<rect x="180" y="190" width="480" height="18" rx="5" fill="#8a4b2a" />
+		<rect x="176" y="180" width="488" height="11" rx="4" fill="#f2a93b" />
+		<rect x="186" y="170" width="468" height="11" rx="4" fill="#e24b3b" />
+		<rect x="186" y="160" width="468" height="11" rx="4" fill="#8fce5b" />
+		<polyline points="200,154 224,148 248,154 272,148 296,154 320,148 344,154 368,148 392,154 416,148 440,154 464,148 488,154 512,148 536,154 560,148 584,154 608,148 632,154" fill="none" stroke="#ffce00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+		<path d="M 170 146 L 170 118 Q 170 86 210 86 L 630 86 Q 670 86 670 118 L 670 146 Z" fill="#a9773f" />
+	</g>
+	<text x="420" y="320" font-family="ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace" font-size="34" fill="#e6e6e6" text-anchor="middle">Welches Brot?</text>
+</svg>

@@ -49,6 +49,21 @@ A clock is shown and you say or type the time in German (*Wie spät ist es?*).
 
 The German time logic is in `src/lib/german/time.ts`.
 
+### Subway (Bestellen) — `/subway`
+
+A role-play of ordering a sandwich at a German Subway. An employee asks the questions you really get asked, from *Was darf es sein?* to *Bar oder mit Karte?*, and you answer in German by voice or keyboard. A practice simulator, not affiliated with Subway.
+
+- **The conversation:** sandwich, size, bread, cheese, toasting, vegetables, sauce, salt and pepper, meal (drink and cookie or crisps), eat in or take away, anything else, payment, goodbye. The employee's wording varies from round to round.
+- **How answers are understood:** by recognising the options of the current question, not by AI, so it runs entirely in the browser. Vegetables and sauces take lists, *alles*, *alles außer Zwiebeln*, *ohne Oliven* or *nichts*. One sentence can answer several questions: *Ein Footlong Chicken Teriyaki auf Vollkorn* skips the size and bread questions.
+- **Order ticket:** you are shown, in English, what to order; the receipt at the end compares each step with what you actually ordered. Switch it off for a free order, where nothing is checked.
+- **Curveballs** (optional): the bread is sold out, extras are offered, *Sammeln Sie Punkte?*, *Brauchen Sie den Beleg?*, the card payment fails.
+- **Always available:** *Wie bitte?* repeats the question, *Was gibt es?* lists the options, and a Hint button shows an example answer.
+- **Employee voice:** the lines are spoken with the browser's German voice. "Employee text" can be switched off to practise listening only; the microphone pauses while the employee speaks.
+- **The sandwich is drawn** as you order, showing what the employee understood.
+- **Stats** (`/subway/stats`): orders, perfect orders, and accuracy per step.
+
+The menu (names, accepted spoken forms, prices) is in `src/lib/modules/subway/menu.ts` and the conversation in `src/lib/modules/subway/script.ts`. Menus differ between stores, so edit them to match yours.
+
 ## Data
 
 Progress is stored in the browser's `localStorage` only; nothing is sent to a server. Records are flat rows (`card_state`, `attempt`, `settings`) behind the `ProgressStore` interface in `src/lib/storage/progress-store.ts`, so a server-backed store can be added later without changing the modules.

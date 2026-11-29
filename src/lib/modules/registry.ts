@@ -1,4 +1,5 @@
 import numbersBanner from '#lib/assets/modules/numbers.svg';
+import subwayBanner from '#lib/assets/modules/subway.svg';
 import timeBanner from '#lib/assets/modules/time.svg';
 
 /**
@@ -43,6 +44,15 @@ export const MODULES: LearningModule[] = [
 		description: 'Read a clock and say the time in German, any way Germans say it.',
 		href: '/time',
 		image: timeBanner,
+		input: 'voice-or-typing'
+	},
+	{
+		id: 'subway',
+		title: 'Subway',
+		german: 'Bestellen',
+		description: 'Order a sandwich in German, from "Welches Brot?" to "Mit Karte, bitte."',
+		href: '/subway',
+		image: subwayBanner,
 		input: 'voice-or-typing'
 	}
 ];

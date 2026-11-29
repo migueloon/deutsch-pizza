@@ -74,6 +74,8 @@ export class SpeechListener {
 	private consumedIndex = -1;
 	private latestIndex = -1;
 	private permission: PermissionStatus | null = null;
+	/** Hearing is paused for a moment although the microphone is switched on. */
+	private suspended = false;
 
 	/**
 	 * Finds out whether speech can be used and starts listening if it is
@@ -127,8 +129,26 @@ export class SpeechListener {
 		this.run(Ctor);
 	}
 
+	/**
+	 * Stops hearing for a moment, for example while the app itself speaks,
+	 * without switching the microphone off.
+	 */
+	suspend(): void {
+		if (this.status !== 'listening' || this.suspended) return;
+		this.suspended = true;
+		this.halt();
+	}
+
+	/** Hears again after `suspend`. */
+	resume(): void {
+		if (!this.suspended) return;
+		this.suspended = false;
+		if (this.status === 'listening') this.start();
+	}
+
 	/** Switches listening off at the user's request. */
 	stop(): void {
+		this.suspended = false;
 		this.halt();
 		if (this.status === 'listening') this.status = 'off';
 	}
