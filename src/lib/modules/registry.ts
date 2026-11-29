@@ -1,3 +1,5 @@
+import numbersBanner from '#lib/assets/modules/numbers.svg';
+
 /** The learning modules shown on the landing page. Add new modules here. */
 export interface LearningModule {
 	id: string;
@@ -6,7 +8,10 @@ export interface LearningModule {
 	german: string;
 	description: string;
 	href: string;
-	symbol: string;
+	/** Banner at the top of the card, 21:9. */
+	image: string;
+	/** Two short facts for the card footer. */
+	footer: [string, string];
 }
 
 export const MODULES: LearningModule[] = [
@@ -16,6 +21,7 @@ export const MODULES: LearningModule[] = [
 		german: 'Zahlen',
 		description: 'See a number, say it in German. The ones you hesitate on come back sooner.',
 		href: '/numbers',
-		symbol: '123'
+		image: numbersBanner,
+		footer: ['Voice or typing', '0 – 9999']
 	}
 ];

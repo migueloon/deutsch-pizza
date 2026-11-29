@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" role="img" aria-label="The numbers 1, 2 and 3 with their German names: eins, zwei, drei">
+	<rect width="840" height="360" fill="#1c1c1c" />
+	<g font-family="ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace" text-anchor="middle">
+		<rect x="90" y="60" width="180" height="180" rx="20" fill="#000000" stroke="#4a4a4a" stroke-width="2" />
+		<rect x="330" y="60" width="180" height="180" rx="20" fill="#dd0000" />
+		<rect x="570" y="60" width="180" height="180" rx="20" fill="#ffce00" />
+		<g font-size="130" font-weight="700">
+			<text x="180" y="196" fill="#ffffff">1</text>
+			<text x="420" y="196" fill="#ffffff">2</text>
+			<text x="660" y="196" fill="#000000">3</text>
+		</g>
+		<g font-size="34" fill="#e6e6e6">
+			<text x="180" y="300">eins</text>
+			<text x="420" y="300">zwei</text>
+			<text x="660" y="300">drei</text>
+		</g>
+	</g>
+</svg>

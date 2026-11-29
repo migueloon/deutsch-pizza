@@ -6,24 +6,29 @@
 	<title>Deutsch Pizza</title>
 </svelte:head>
 
-<header class="space-y-2">
-	<h1 class="h2">Guten Appetit!</h1>
-	<p>A toolkit for learning German, one slice at a time. Pick a module to practise.</p>
-</header>
-
-<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+<ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 	{#each MODULES as module (module.id)}
 		<li>
 			<a
 				href={module.href}
-				class="card preset-filled-surface-100-900 border-surface-200-800 hover:border-primary-500 block h-full space-y-3 border p-6 transition-colors"
+				class="card preset-filled-surface-100-900 divide-surface-200-800 hover:ring-primary-500 block h-full divide-y overflow-hidden transition hover:ring-2"
 			>
-				<span class="badge preset-filled-primary-500 font-mono text-lg">{module.symbol}</span>
-				<h2 class="h3">
-					{module.title}
-					<span class="text-surface-600-400 text-base font-normal">· {module.german}</span>
-				</h2>
-				<p>{module.description}</p>
+				<header>
+					<!-- Decorative: the heading below names the module. -->
+					<img src={module.image} class="aspect-21/9 w-full object-cover" alt="" />
+				</header>
+
+				<article class="space-y-4 p-4">
+					<div>
+						<p class="h6">{module.german}</p>
+						<h2 class="h3">{module.title}</h2>
+					</div>
+					<p class="opacity-60">{module.description}</p>
+				</article>
+
+				<footer class="flex items-center justify-between gap-4 p-4">
+					<small class="opacity-60">{module.footer[0]}</small>					
+				</footer>
 			</a>
 		</li>
 	{/each}
