@@ -58,7 +58,7 @@ A role-play of ordering a sandwich at a German Subway. An employee asks the ques
 - **Order ticket:** you are shown, in English, what to order; the receipt at the end compares each step with what you actually ordered. Switch it off for a free order, where nothing is checked.
 - **Curveballs** (optional): the bread is sold out, extras are offered, *Sammeln Sie Punkte?*, *Brauchen Sie den Beleg?*, the card payment fails.
 - **Always available:** *Wie bitte?* repeats the question, *Was gibt es?* lists the options, and a Hint button shows an example answer.
-- **Employee voice:** the lines are spoken with the browser's German voice. "Employee text" can be switched off to practise listening only; the microphone pauses while the employee speaks.
+- **Employee voice:** the lines are spoken aloud by a neural voice that runs in the browser (Piper models). Kerstin (female) is the default; Ramona and two versions of Thorsten (male) can be picked. The voice starts downloading when the page opens (63–114 MB, once, from Hugging Face) and then sounds the same on every device. Until it is ready, or if it fails, the device's own German voice speaks (Anna on Apple devices). The engine is `src/lib/speech/piper.ts`.
 - **The sandwich is drawn** as you order, showing what the employee understood.
 - **Stats** (`/subway/stats`): orders, perfect orders, and accuracy per step.
 

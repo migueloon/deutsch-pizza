@@ -3,6 +3,7 @@
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import { playFeedback, unlockAudio } from '#lib/audio/feedback.ts';
 	import MicStatus from '#lib/components/MicStatus.svelte';
+	import VoicePicker from '#lib/components/VoicePicker.svelte';
 	import Receipt from '#lib/components/subway/Receipt.svelte';
 	import SandwichDrawing from '#lib/components/subway/SandwichDrawing.svelte';
 	import Ticket from '#lib/components/subway/Ticket.svelte';
@@ -252,7 +253,7 @@
 			{/if}
 		</aside>
 
-		<aside class="lg:col-start-2 lg:row-start-1 xl:col-start-3">
+		<aside class="space-y-6 lg:col-start-2 lg:row-start-1 xl:col-start-3">
 			<section class="space-y-3" aria-labelledby="options-heading">
 				<h2 id="options-heading" class="h5">Round</h2>
 				<ul>
@@ -279,6 +280,10 @@
 				</ul>
 				<p class="text-surface-600-400 text-sm">Ticket and curveballs apply from the next order.</p>
 			</section>
+
+			{#if sim.options.voice}
+				<VoicePicker {speaker} sample="Hallo! Was darf es sein?" />
+			{/if}
 		</aside>
 	{/if}
 </div>

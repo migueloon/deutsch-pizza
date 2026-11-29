@@ -19,6 +19,10 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	optimizeDeps: {
+		// Imported only when a neural voice is chosen; listed so the dev server prepares it up front.
+		include: ['onnxruntime-web/wasm']
+	},
 	test: {
 		include: ['src/**/*.test.ts'],
 		environment: 'node'
