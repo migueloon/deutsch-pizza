@@ -14,10 +14,16 @@ export function thinkTime(responseMs: number, mode: AnswerMode, answerLength: nu
 	return Math.max(0, Math.round(responseMs - allowance));
 }
 
-export function gradeAnswer(correct: boolean, thinkMs: number): Grade {
+/** Thinking time (ms) below which an answer is "fast", and below which it is "ok". */
+export interface Thresholds {
+	fastBelowMs: number;
+	okBelowMs: number;
+}
+
+export function gradeAnswer(correct: boolean, thinkMs: number, thresholds: Thresholds = SRS): Grade {
 	if (!correct) return 'wrong';
-	if (thinkMs < SRS.fastBelowMs) return 'fast';
-	if (thinkMs < SRS.okBelowMs) return 'ok';
+	if (thinkMs < thresholds.fastBelowMs) return 'fast';
+	if (thinkMs < thresholds.okBelowMs) return 'ok';
 	return 'slow';
 }
 

@@ -28,6 +28,27 @@ A number is shown as digits; you answer with its German name.
 
 The thresholds are in `src/lib/srs/config.ts`.
 
+### Time (Uhrzeit) — `/time`
+
+A clock is shown and you say or type the time in German (*Wie spät ist es?*).
+
+- **Clocks.** Analog and digital, each with a toggle. The digital clock shows 24-hour time. The analog clock cannot show morning or evening by itself, so a sun moves from the right (morning) over the top (noon) to the left (evening), and a moon marks the night.
+- **Every usual way of saying it is accepted:**
+
+  | Form | 16:45 | 4:25 |
+  | --- | --- | --- |
+  | Everyday | Viertel vor fünf | fünfundzwanzig nach vier |
+  | Official 24-hour | sechzehn Uhr fünfundvierzig | vier Uhr fünfundzwanzig |
+  | Around the half hour | – | fünf vor halb fünf |
+  | Regional quarters | drei viertel fünf | – |
+
+  "Es ist …" is optional. A day part (*morgens, vormittags, mittags, nachmittags, abends, nachts*) is optional too, but if you say one it must fit the time. Everyday forms fit both halves of the day; "sechzehn Uhr" only fits 16:00.
+- **Typed answers must be in words.** Digits are accepted from speech recognition, which writes them itself, but not from the keyboard.
+- **Time sets.** *Full hours* and *Half hours* are on by default; *Quarters*, *Five-minute steps* and *Any minute* can be switched on.
+- **Repetition, pause, sounds and stats** work as in Numbers, with more generous speed thresholds (fast under 2.5 s, ok under 5 s), since reading a clock takes longer than reading a number.
+
+The German time logic is in `src/lib/german/time.ts`.
+
 ## Data
 
 Progress is stored in the browser's `localStorage` only; nothing is sent to a server. Records are flat rows (`card_state`, `attempt`, `settings`) behind the `ProgressStore` interface in `src/lib/storage/progress-store.ts`, so a server-backed store can be added later without changing the modules.
@@ -49,18 +70,20 @@ Stack: SvelteKit 3, Svelte 5, Tailwind CSS 4 and [Skeleton](https://www.skeleton
 ### Layout
 
 ```
-src/lib/german/     German language logic (number words, answer matching)
-src/lib/srs/        speed-based repetition: grading, scheduling, record types
-src/lib/storage/    progress storage
-src/lib/speech/     speech recognition and microphone permission
-src/lib/audio/      answer sounds
-src/lib/modules/    one folder per learning module, plus registry.ts
-src/routes/         pages
+src/lib/german/      German language logic (numbers, times, alphabet)
+src/lib/practice/    the practice engine shared by all modules, and stats figures
+src/lib/srs/         speed-based repetition: grading, scheduling, record types
+src/lib/storage/     progress storage
+src/lib/speech/      speech recognition and microphone permission
+src/lib/audio/       answer sounds
+src/lib/modules/     one folder per learning module, plus registry.ts
+src/lib/components/  shared practice and stats screens, module-specific pieces
+src/routes/          pages
 ```
 
 ### Adding a module
 
-1. Add its logic under `src/lib/modules/<name>/` and its pages under `src/routes/<name>/`.
-2. Register it in `src/lib/modules/registry.ts` so it appears on the landing page.
-3. Reuse `src/lib/srs/` and `ProgressStore` with a new `module` id for scheduling and progress.
+1. Describe the material as a `Subject` (`src/lib/practice/practice.svelte.ts`): its sets, how an answer is judged, and how long the expected answer is. Put it in `src/lib/modules/<name>/` with a small class extending `Practice`.
+2. Add `src/routes/<name>/+page.svelte` using `PracticeView` (supply the question and the written-out answer) and `stats/+page.svelte` using `StatsView`.
+3. Register it in `src/lib/modules/registry.ts` so it appears on the landing page, with a banner and its input mode.
 4. Document it in the **Modules** section above.

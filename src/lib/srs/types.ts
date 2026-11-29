@@ -44,5 +44,7 @@ export interface ModuleSettings {
 	enabledSets: string[];
 	micEnabled: boolean;
 	soundEnabled: boolean;
+	/** Module-specific switches, e.g. which clock faces the Time module shows. */
+	options?: Record<string, boolean>;
 	updatedAt: string;
 }

@@ -1,15 +1,8 @@
+import type { PracticeSet } from '#lib/practice/practice.svelte.ts';
+
 export const NUMBERS_MODULE = 'numbers';
 
-export interface NumberSet {
-	id: string;
-	label: string;
-	/** A few example words. Keep it short: it is shown on one line. */
-	description: string;
-	/**
-	 * range: consecutive numbers; the ranges do not overlap each other.
-	 * drill: a focused selection that overlaps the ranges.
-	 */
-	kind: 'range' | 'drill';
+export interface NumberSet extends PracticeSet {
 	contains(n: number): boolean;
 	numbers(): number[];
 }
@@ -27,7 +20,8 @@ function rangeSet(id: string, from: number, to: number, description: string): Nu
 		description,
 		kind: 'range',
 		contains: (n) => n >= from && n <= to,
-		numbers: () => range(from, to)
+		numbers: () => range(from, to),
+		items: () => range(from, to).map(String)
 	};
 }
 
@@ -39,7 +33,8 @@ function drill(id: string, label: string, description: string, numbers: number[]
 		description,
 		kind: 'drill',
 		contains: (n) => members.has(n),
-		numbers: () => [...numbers]
+		numbers: () => [...numbers],
+		items: () => numbers.map(String)
 	};
 }
 

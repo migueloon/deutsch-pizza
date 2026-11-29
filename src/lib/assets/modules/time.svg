@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" role="img" aria-label="An analog clock and a digital clock showing 16:45, with the German: Viertel vor fünf">
+	<rect width="840" height="360" fill="#1c1c1c" />
+	<g font-family="ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace" text-anchor="middle">
+		<!-- Analog clock at 4:45 -->
+		<circle cx="230" cy="150" r="104" fill="#000000" />
+		<circle cx="230" cy="150" r="94" fill="#ffffff" />
+		<g stroke="#111111" stroke-width="4" stroke-linecap="round">
+			<line x1="230" y1="62" x2="230" y2="76" />
+			<line x1="318" y1="150" x2="304" y2="150" />
+			<line x1="230" y1="238" x2="230" y2="224" />
+			<line x1="142" y1="150" x2="156" y2="150" />
+		</g>
+		<line x1="230" y1="150" x2="230" y2="100" stroke="#111111" stroke-width="9" stroke-linecap="round" transform="rotate(142.5 230 150)" />
+		<line x1="230" y1="150" x2="230" y2="76" stroke="#dd0000" stroke-width="6" stroke-linecap="round" transform="rotate(270 230 150)" />
+		<circle cx="230" cy="150" r="7" fill="#111111" />
+		<!-- Digital clock -->
+		<rect x="430" y="96" width="300" height="108" rx="20" fill="#000000" stroke="#4a4a4a" stroke-width="2" />
+		<text x="580" y="174" font-size="76" font-weight="700" fill="#ffce00">16:45</text>
+		<text x="420" y="320" font-size="34" fill="#e6e6e6">Viertel vor fünf</text>
+	</g>
+</svg>

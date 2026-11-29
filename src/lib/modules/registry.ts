@@ -1,4 +1,5 @@
 import numbersBanner from '#lib/assets/modules/numbers.svg';
+import timeBanner from '#lib/assets/modules/time.svg';
 
 /**
  * How a module is answered, shown as a coloured label on its card:
@@ -33,6 +34,15 @@ export const MODULES: LearningModule[] = [
 		description: 'See a number, say it in German. The ones you hesitate on come back sooner.',
 		href: '/numbers',
 		image: numbersBanner,
+		input: 'voice-or-typing'
+	},
+	{
+		id: 'time',
+		title: 'Time',
+		german: 'Uhrzeit',
+		description: 'Read a clock and say the time in German, any way Germans say it.',
+		href: '/time',
+		image: timeBanner,
 		input: 'voice-or-typing'
 	}
 ];

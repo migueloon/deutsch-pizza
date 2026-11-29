@@ -6,6 +6,9 @@ export const SRS = {
 	fastBelowMs: 1500,
 	okBelowMs: 3500,
 
+	/** The Time module: reading a clock takes longer than reading a number. */
+	time: { fastBelowMs: 2500, okBelowMs: 5000 },
+
 	/**
 	 * Time granted for producing the answer, so long words are not graded as slow thinking.
 	 * Voice also covers the recogniser's delay.

@@ -1,15 +1,15 @@
 import { SRS } from '#lib/srs/config.ts';
 import type { CardState } from '#lib/srs/types.ts';
-import { NUMBER_SETS } from './sets';
+import type { PracticeSet } from './practice.svelte.ts';
 
 export interface Totals {
 	answers: number;
 	correct: number;
 	/** 0–1, or null before the first answer. */
 	accuracy: number | null;
-	/** Average thinking time over practised numbers, or null. */
+	/** Average thinking time over practised items, or null. */
 	avgThinkMs: number | null;
-	numbersSeen: number;
+	itemsSeen: number;
 }
 
 export interface SetStats extends Totals {
@@ -18,7 +18,7 @@ export interface SetStats extends Totals {
 	size: number;
 }
 
-function summarize(states: CardState[]): Totals {
+export function totals(states: CardState[]): Totals {
 	const answers = states.reduce((sum, s) => sum + s.seen, 0);
 	const correct = states.reduce((sum, s) => sum + s.correct, 0);
 	const timed = states.filter((s) => s.avgThinkMs !== null);
@@ -30,25 +30,25 @@ function summarize(states: CardState[]): Totals {
 			timed.length > 0
 				? Math.round(timed.reduce((sum, s) => sum + s.avgThinkMs!, 0) / timed.length)
 				: null,
-		numbersSeen: states.filter((s) => s.seen > 0).length
+		itemsSeen: states.filter((s) => s.seen > 0).length
 	};
 }
 
-export function totals(states: CardState[]): Totals {
-	return summarize(states);
-}
-
-export function perSet(states: CardState[]): SetStats[] {
-	return NUMBER_SETS.map((set) => ({
-		id: set.id,
-		label: set.label,
-		size: set.numbers().length,
-		...summarize(states.filter((s) => set.contains(Number(s.itemId))))
-	}));
+/** The same figures for each set. An item in two sets counts in both. */
+export function perSet(states: CardState[], sets: PracticeSet[]): SetStats[] {
+	return sets.map((set) => {
+		const members = new Set(set.items());
+		return {
+			id: set.id,
+			label: set.label,
+			size: members.size,
+			...totals(states.filter((s) => members.has(s.itemId)))
+		};
+	});
 }
 
 /**
- * How much a number needs practice, higher = more. Combines low strength,
+ * How much an item needs practice, higher = more. Combines low strength,
  * the share of wrong answers and slow thinking time.
  */
 export function weakness(state: CardState): number {
@@ -59,7 +59,7 @@ export function weakness(state: CardState): number {
 	return strengthPart * 0.5 + wrongPart * 0.3 + slowPart * 0.2;
 }
 
-/** The practised numbers that most need work, weakest first. */
+/** The practised items that most need work, weakest first. */
 export function needsPractice(states: CardState[], limit = 10): CardState[] {
 	return states
 		.filter((s) => s.seen > 0 && s.strength < SRS.maxStrength)
