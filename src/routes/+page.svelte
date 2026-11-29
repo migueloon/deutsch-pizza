@@ -11,14 +11,15 @@
 		<li>
 			<a
 				href={module.href}
-				class="card preset-filled-surface-100-900 divide-surface-200-800 hover:ring-primary-500 block h-full divide-y overflow-hidden transition hover:ring-2"
+				class="card preset-filled-surface-100-900 divide-surface-200-800 hover:ring-primary-500 flex h-full flex-col divide-y overflow-hidden transition hover:ring-2"
 			>
 				<header>
 					<!-- Decorative: the heading below names the module. -->
 					<img src={module.image} class="aspect-21/9 w-full object-cover" alt="" />
 				</header>
 
-				<article class="space-y-4 p-4">
+				<!-- Takes the spare height, so every card's footer sits at the bottom. -->
+				<article class="flex-1 space-y-4 p-4">
 					<div>
 						<p class="h6">{module.german}</p>
 						<h2 class="h3">{module.title}</h2>

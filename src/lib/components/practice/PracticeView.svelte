@@ -30,9 +30,11 @@
 		answer: Snippet;
 		/** Module-specific settings, shown above the sets. */
 		settings?: Snippet;
+		/** Reference material for the learner: below the card, or in its own column on wide screens. */
+		reference?: Snippet;
 	}
 
-	let { practice, title, german, statsHref, noun, setsHeading, prompt, answer, settings }: Props =
+	let { practice, title, german, statsHref, noun, setsHeading, prompt, answer, settings, reference }: Props =
 		$props();
 
 	const listener = new SpeechListener();
@@ -130,8 +132,16 @@
 	<a href={statsHref} class="btn btn-sm preset-tonal">Stats</a>
 </header>
 
-<!-- One column on small screens; practice beside the settings on large ones. -->
-<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+<!--
+	One column on small screens; practice beside the settings on large ones;
+	on wide screens the reference, if there is one, gets a column of its own at the left.
+-->
+<div
+	class={[
+		'grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start',
+		reference && 'xl:grid-cols-[15rem_minmax(0,1fr)_22rem]'
+	]}
+>
 	<div class="space-y-6">
 		<MicStatus {listener} hint="Listening… say the {noun} in German" onenabledchange={setMic}>
 			{#snippet controls()}
@@ -245,7 +255,15 @@
 				{/if}
 			</p>
 		{/if}
+
+		{#if practice.loaded && reference}
+			<div class="xl:hidden">{@render reference()}</div>
+		{/if}
 	</div>
+
+	{#if practice.loaded && reference}
+		<aside class="hidden xl:order-first xl:block">{@render reference()}</aside>
+	{/if}
 
 	{#if practice.loaded}
 		<aside class="space-y-6">

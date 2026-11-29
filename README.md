@@ -32,7 +32,7 @@ The thresholds are in `src/lib/srs/config.ts`.
 
 A clock is shown and you say or type the time in German (*Wie spät ist es?*).
 
-- **Clocks.** Analog and digital, each with a toggle. The digital clock shows 24-hour time. The analog clock cannot show morning or evening by itself, so a sun moves from the right (morning) over the top (noon) to the left (evening), and a moon marks the night.
+- **Clocks.** Analog and digital, each with a toggle. The digital clock shows 24-hour time. The analog clock cannot show morning or evening by itself, so the sky behind it does: peach at dawn, pale blue in the morning, strong blue at midday, gold in the afternoon, violet-red at dusk and navy with stars and a moon at night.
 - **Every usual way of saying it is accepted:**
 
   | Form | 16:45 | 4:25 |

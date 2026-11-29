@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { dayPartOf, type ClockTime } from '#lib/german/time.ts';
+	import { SKIES } from '#lib/modules/time/dayparts.ts';
 
 	interface Props {
 		time: ClockTime;
@@ -7,25 +8,26 @@
 
 	let { time }: Props = $props();
 
-	const CENTER = { x: 150, y: 120 };
+	const CENTER = { x: 150, y: 124 };
 	const RADIUS = 88;
 
 	const hourAngle = $derived(((time.hour % 12) + time.minute / 60) * 30);
 	const minuteAngle = $derived(time.minute * 6);
 	const dayPart = $derived(dayPartOf(time.hour));
-	const isNight = $derived(dayPart === 'nachts');
 
 	/**
-	 * A dial has no morning or evening, so the sun shows it: it rises at the
-	 * right in the morning, stands above the clock at noon and sets at the left
-	 * in the evening. At night there is a moon instead.
+	 * A dial has no morning or evening, so the sky behind it shows the time of
+	 * day: its colour changes from dawn to night (see dayparts.ts), with a sun or a moon.
 	 */
-	const sun = $derived.by(() => {
-		const hours = time.hour + time.minute / 60;
-		// 4:00 → on the horizon at the right; 13:00 → overhead; 22:00 → on the horizon at the left.
-		const angle = (Math.min(Math.max((hours - 4) / 18, 0), 1) * Math.PI);
-		return { x: CENTER.x + 128 * Math.cos(angle), y: 200 - 172 * Math.sin(angle) };
-	});
+	const STARS = [
+		[30, 30, 1.6],
+		[64, 62, 1.1],
+		[40, 104, 1.3],
+		[232, 84, 1.1],
+		[268, 132, 1.5],
+		[22, 176, 1.1],
+		[276, 204, 1.2]
+	];
 
 	const numerals = Array.from({ length: 12 }, (_, i) => {
 		const angle = ((i + 1) * 30 * Math.PI) / 180;
@@ -42,31 +44,40 @@
 	);
 </script>
 
-<svg viewBox="0 0 300 220" class="mx-auto w-full max-w-sm" role="img" aria-label={label}>
-	<!-- Sun or moon: the time of day. Drawn first so the clock overlaps it at the horizon. -->
-	{#if isNight}
-		<g>
-			<circle cx="262" cy="34" r="20" fill="#e8e8e8" />
-			<circle cx="271" cy="27" r="18" class="fill-surface-50-950" />
-		</g>
-	{:else}
-		<g transform="translate({sun.x} {sun.y})">
-			{#each Array.from({ length: 12 }, (_, i) => i * 30) as ray (ray)}
+<svg viewBox="0 0 300 248" class="mx-auto w-full max-w-xs" role="img" aria-label={label}>
+	<defs>
+		{#each Object.entries(SKIES) as [part, [top, bottom]] (part)}
+			<linearGradient id="sky-{part}" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0" stop-color={top} />
+				<stop offset="1" stop-color={bottom} />
+			</linearGradient>
+		{/each}
+	</defs>
+
+	<!-- Sky: the time of day -->
+	<rect width="300" height="248" rx="16" fill="url(#sky-{dayPart})" />
+	<g transform="translate(262 38)">
+		{#if dayPart === 'nachts'}
+			<path d="M 6 -12.65 A 14 14 0 1 0 6 12.65 A 13 13 0 0 1 6 -12.65 Z" fill="#f2f2f2" />
+		{:else}
+			{#each [0, 45, 90, 135, 180, 225, 270, 315] as ray (ray)}
 				<line
-					y1="-19"
-					y2="-26"
-					stroke="#ffce00"
-					stroke-width="4"
+					y1="-15"
+					y2="-20"
+					stroke="#e07b00"
+					stroke-width="3"
 					stroke-linecap="round"
 					transform="rotate({ray})"
 				/>
 			{/each}
-			<circle r="15" fill="#ffce00" />
-		</g>
+			<circle r="10" fill="#ffb300" stroke="#e07b00" stroke-width="1.5" />
+		{/if}
+	</g>
+	{#if dayPart === 'nachts'}
+		{#each STARS as [x, y, r] (`${x}-${y}`)}
+			<circle cx={x} cy={y} {r} fill="#f2f2f2" />
+		{/each}
 	{/if}
-
-	<!-- Ground -->
-	<rect x="0" y="212" width="300" height="5" rx="2.5" class="fill-surface-300-700" />
 
 	<!-- Dial -->
 	<circle cx={CENTER.x} cy={CENTER.y} r={RADIUS + 6} fill="#111111" />

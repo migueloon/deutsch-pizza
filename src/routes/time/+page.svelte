@@ -2,6 +2,7 @@
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import PracticeView from '#lib/components/practice/PracticeView.svelte';
 	import AnalogClock from '#lib/components/time/AnalogClock.svelte';
+	import DayPartsReference from '#lib/components/time/DayPartsReference.svelte';
 	import DigitalClock from '#lib/components/time/DigitalClock.svelte';
 	import { TimePractice, type ClockFace } from '#lib/modules/time/session.svelte.ts';
 	import { getProgressStore } from '#lib/storage/progress-store.ts';
@@ -9,7 +10,7 @@
 	const practice = new TimePractice(getProgressStore());
 
 	const faces: { id: ClockFace; label: string; description: string }[] = [
-		{ id: 'analog', label: 'Analog', description: 'Hands, with sun or moon' },
+		{ id: 'analog', label: 'Analog', description: 'Hands, on the sky of that hour' },
 		{ id: 'digital', label: 'Digital', description: '24-hour display' }
 	];
 	const facesOn = $derived(faces.filter((face) => practice.options[face.id]).length);
@@ -71,5 +72,9 @@
 				{/each}
 			</ul>
 		</section>
+	{/snippet}
+
+	{#snippet reference()}
+		<DayPartsReference />
 	{/snippet}
 </PracticeView>
