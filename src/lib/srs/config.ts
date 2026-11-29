@@ -1,0 +1,39 @@
+/** Every tunable number of the speed-based scheduler lives here. */
+export const SRS = {
+	maxStrength: 8,
+
+	/** Thinking time (ms) below which an answer is "fast", and below which it is "ok". */
+	fastBelowMs: 1500,
+	okBelowMs: 3500,
+
+	/**
+	 * Time granted for producing the answer, so long words are not graded as slow thinking.
+	 * Voice also covers the recogniser's delay.
+	 */
+	voiceBaseMs: 400,
+	voicePerCharMs: 70,
+	typedBaseMs: 300,
+	typedPerCharMs: 220,
+
+	/**
+	 * A correct answer that took longer than this is not graded at all:
+	 * the learner was most likely away, not thinking.
+	 */
+	idleLimitMs: 30_000,
+
+	/** Weight of the newest answer in the moving average of thinking time. */
+	avgWeight: 0.3,
+
+	/** How many cards later an item returns, by grade. */
+	gapWrong: 2,
+	gapWrongJitter: 2,
+	gapSlow: 5,
+	gapSlowJitter: 3,
+	gapOk: 10,
+	gapOkPerStrength: 2,
+	gapFast: 20,
+	gapFastPerStrength: 6,
+
+	/** At session start a known item waits strength × this many cards, so weak ones lead. */
+	startGapPerStrength: 3
+} as const;

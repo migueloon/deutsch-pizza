@@ -1,53 +1,30 @@
 <script lang="ts">
-	import { AppBar, Switch } from '@skeletonlabs/skeleton-svelte';
-
-	let count = $state(0);
-	let extraCheese = $state(false);
+	import { MODULES } from '#lib/modules/registry.ts';
 </script>
 
 <svelte:head>
 	<title>Deutsch Pizza</title>
 </svelte:head>
 
-<AppBar>
-	<AppBar.Toolbar class="grid-cols-[auto_1fr_auto]">
-		<AppBar.Lead>
-			<span class="text-2xl">🍕</span>
-		</AppBar.Lead>
-		<AppBar.Headline>
-			<h1 class="h4">Deutsch Pizza</h1>
-		</AppBar.Headline>
-	</AppBar.Toolbar>
-</AppBar>
+<header class="space-y-2">
+	<h1 class="h2">Guten Appetit!</h1>
+	<p>A toolkit for learning German, one slice at a time. Pick a module to practise.</p>
+</header>
 
-<div class="grid h-3 grid-rows-3" aria-hidden="true">
-	<div class="bg-tertiary-950"></div>
-	<div class="bg-secondary-500"></div>
-	<div class="bg-primary-500"></div>
-</div>
-
-<main class="mx-auto max-w-xl space-y-6 p-6">
-	<div class="card space-y-4 border p-6">
-		<h2 class="h3">It works!</h2>
-		<p>SvelteKit, Svelte 5, Tailwind 4 and Skeleton are up and running.</p>
-
-		<div class="flex items-center gap-4">
-			<button type="button" class="btn preset-filled-primary-500" onclick={() => count++}>
-				Clicked {count}
-				{count === 1 ? 'time' : 'times'}
-			</button>
-			<button type="button" class="btn preset-filled-secondary-500" onclick={() => (count = 0)}>
-				Reset
-			</button>
-			<button type="button" class="btn preset-filled-tertiary-500">Tertiary</button>
-		</div>
-
-		<Switch checked={extraCheese} onCheckedChange={(e) => (extraCheese = e.checked)}>
-			<Switch.Control>
-				<Switch.Thumb />
-			</Switch.Control>
-			<Switch.Label>Extra cheese: {extraCheese ? 'yes' : 'no'}</Switch.Label>
-			<Switch.HiddenInput />
-		</Switch>
-	</div>
-</main>
+<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+	{#each MODULES as module (module.id)}
+		<li>
+			<a
+				href={module.href}
+				class="card preset-filled-surface-100-900 border-surface-200-800 hover:border-primary-500 block h-full space-y-3 border p-6 transition-colors"
+			>
+				<span class="badge preset-filled-primary-500 font-mono text-lg">{module.symbol}</span>
+				<h2 class="h3">
+					{module.title}
+					<span class="text-surface-600-400 text-base font-normal">· {module.german}</span>
+				</h2>
+				<p>{module.description}</p>
+			</a>
+		</li>
+	{/each}
+</ul>

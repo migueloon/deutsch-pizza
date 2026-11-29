@@ -1,0 +1,246 @@
+/**
+ * Hands-free German speech recognition on top of the browser's Web Speech API,
+ * with the microphone permission exposed as a state the UI can render.
+ */
+
+export type MicStatus =
+	/** Not checked yet. */
+	| 'unknown'
+	/** This browser has no speech recognition (e.g. Firefox). */
+	| 'unsupported'
+	/** Permission has not been granted yet; the user must press a button. */
+	| 'prompt'
+	/** Permission was refused in the browser. */
+	| 'denied'
+	/** Allowed, but switched off by the user. */
+	| 'off'
+	| 'listening'
+	/** No microphone, or the recognition service failed. See `error`. */
+	| 'error';
+
+export type SpeechHandler = (alternatives: string[], isFinal: boolean) => void;
+
+// Minimal typings: the Web Speech API is not in every TypeScript DOM library.
+interface RecognitionAlternative {
+	transcript: string;
+}
+interface RecognitionResult {
+	readonly length: number;
+	readonly isFinal: boolean;
+	[index: number]: RecognitionAlternative;
+}
+interface RecognitionEvent {
+	readonly resultIndex: number;
+	readonly results: { readonly length: number; [index: number]: RecognitionResult };
+}
+interface Recognition {
+	lang: string;
+	continuous: boolean;
+	interimResults: boolean;
+	maxAlternatives: number;
+	onresult: ((event: RecognitionEvent) => void) | null;
+	onerror: ((event: { error: string }) => void) | null;
+	onend: (() => void) | null;
+	start(): void;
+	abort(): void;
+}
+type RecognitionConstructor = new () => Recognition;
+
+function getRecognitionConstructor(): RecognitionConstructor | null {
+	if (typeof window === 'undefined') return null;
+	const w = window as unknown as {
+		SpeechRecognition?: RecognitionConstructor;
+		webkitSpeechRecognition?: RecognitionConstructor;
+	};
+	return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+export class SpeechListener {
+	status = $state<MicStatus>('unknown');
+	/** The most recent phrase heard, for display. */
+	heard = $state('');
+	error = $state('');
+
+	onspeech: SpeechHandler | null = null;
+
+	private recognition: Recognition | null = null;
+	/** True while we want the recogniser running; it stops by itself after silence. */
+	private wanted = false;
+	private restartTimer: ReturnType<typeof setTimeout> | null = null;
+	private failures = 0;
+	/** Results up to this index were already used as an answer. */
+	private consumedIndex = -1;
+	private latestIndex = -1;
+	private permission: PermissionStatus | null = null;
+
+	/**
+	 * Finds out whether speech can be used and starts listening if it is
+	 * already permitted and `enabled`.
+	 */
+	async init(enabled: boolean): Promise<void> {
+		if (!getRecognitionConstructor()) {
+			this.status = 'unsupported';
+			return;
+		}
+		let state: PermissionState = 'prompt';
+		try {
+			this.permission = await navigator.permissions.query({
+				name: 'microphone' as PermissionName
+			});
+			state = this.permission.state;
+			this.permission.onchange = () => this.onPermissionChange();
+		} catch {
+			// Browser cannot report the permission: ask through the button.
+		}
+		if (state === 'denied') this.status = 'denied';
+		else if (state === 'prompt') this.status = 'prompt';
+		else if (enabled) this.start();
+		else this.status = 'off';
+	}
+
+	/** Shows the browser's permission prompt (must be called from a click), then listens. */
+	async requestPermission(): Promise<void> {
+		this.error = '';
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+			for (const track of stream.getTracks()) track.stop();
+			this.start();
+		} catch (error) {
+			const name = error instanceof DOMException ? error.name : '';
+			if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+				this.fail('No microphone was found on this device.');
+			} else {
+				this.status = 'denied';
+			}
+		}
+	}
+
+	start(): void {
+		const Ctor = getRecognitionConstructor();
+		if (!Ctor) return;
+		this.wanted = true;
+		this.error = '';
+		this.failures = 0;
+		this.status = 'listening';
+		this.run(Ctor);
+	}
+
+	/** Switches listening off at the user's request. */
+	stop(): void {
+		this.halt();
+		if (this.status === 'listening') this.status = 'off';
+	}
+
+	/** Releases the microphone when leaving the page. */
+	destroy(): void {
+		this.halt();
+		this.onspeech = null;
+		if (this.permission) this.permission.onchange = null;
+	}
+
+	/**
+	 * Marks everything heard so far as used, so the tail of an utterance that
+	 * answered one question is not taken as the answer to the next.
+	 */
+	consume(): void {
+		this.consumedIndex = this.latestIndex;
+	}
+
+	private halt(): void {
+		this.wanted = false;
+		if (this.restartTimer) clearTimeout(this.restartTimer);
+		this.restartTimer = null;
+		const recognition = this.recognition;
+		this.recognition = null;
+		if (recognition) {
+			recognition.onresult = recognition.onerror = recognition.onend = null;
+			recognition.abort();
+		}
+	}
+
+	private fail(message: string): void {
+		this.halt();
+		this.error = message;
+		this.status = 'error';
+	}
+
+	private onPermissionChange(): void {
+		const state = this.permission?.state;
+		if (state === 'denied') {
+			this.halt();
+			this.status = 'denied';
+		} else if (state === 'prompt' && this.status !== 'listening') {
+			this.status = 'prompt';
+		} else if (state === 'granted' && (this.status === 'denied' || this.status === 'prompt')) {
+			this.start();
+		}
+	}
+
+	private run(Ctor: RecognitionConstructor): void {
+		const recognition = new Ctor();
+		recognition.lang = 'de-DE';
+		recognition.continuous = true;
+		recognition.interimResults = true;
+		recognition.maxAlternatives = 3;
+		this.consumedIndex = -1;
+		this.latestIndex = -1;
+
+		recognition.onresult = (event) => {
+			for (let i = event.resultIndex; i < event.results.length; i++) {
+				this.latestIndex = Math.max(this.latestIndex, i);
+				if (i <= this.consumedIndex) continue;
+				const result = event.results[i];
+				const alternatives: string[] = [];
+				for (let a = 0; a < result.length; a++) {
+					const text = result[a].transcript.trim();
+					if (text) alternatives.push(text);
+				}
+				if (alternatives.length === 0) continue;
+				this.heard = alternatives[0];
+				this.onspeech?.(alternatives, result.isFinal);
+			}
+		};
+
+		recognition.onerror = (event) => {
+			switch (event.error) {
+				case 'not-allowed':
+				case 'service-not-allowed':
+					this.halt();
+					this.status = 'denied';
+					break;
+				case 'audio-capture':
+					this.fail('No microphone was found on this device.');
+					break;
+				case 'network':
+					this.fail('Speech recognition needs an internet connection and could not reach its service.');
+					break;
+				case 'language-not-supported':
+					this.fail('This browser cannot recognise German speech.');
+					break;
+				default:
+					// 'no-speech' and 'aborted' are routine; onend restarts.
+					break;
+			}
+		};
+
+		// The recogniser ends after a stretch of silence; keep it going.
+		recognition.onend = () => {
+			if (!this.wanted || this.recognition !== recognition) return;
+			// Ending after a quiet stretch is normal; ending straight away is a failure.
+			this.failures = Date.now() - startedAt < 1000 ? this.failures + 1 : 0;
+			if (this.failures > 8) {
+				this.fail('Speech recognition keeps stopping. Switch the microphone on again to retry.');
+				return;
+			}
+			this.restartTimer = setTimeout(() => this.run(Ctor), this.failures > 3 ? 1000 : 250);
+		};
+
+		this.recognition = recognition;
+		const startedAt = Date.now();
+		try {
+			recognition.start();
+		} catch {
+			this.fail('Speech recognition could not be started.');
+		}
+	}
+}
