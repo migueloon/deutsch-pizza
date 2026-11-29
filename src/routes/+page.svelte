@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MODULES } from '#lib/modules/registry.ts';
+	import { INPUT_MODES, MODULES } from '#lib/modules/registry.ts';
 </script>
 
 <svelte:head>
@@ -27,7 +27,9 @@
 				</article>
 
 				<footer class="flex items-center justify-between gap-4 p-4">
-					<small class="opacity-60">{module.footer[0]}</small>					
+					<span class={['badge', INPUT_MODES[module.input].classes]}>
+						{INPUT_MODES[module.input].label}
+					</span>
 				</footer>
 			</a>
 		</li>

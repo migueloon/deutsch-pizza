@@ -6,11 +6,13 @@
 	interface Props {
 		listener: SpeechListener;
 		onenabledchange: (enabled: boolean) => void;
+		/** What to say, shown while listening and before anything was heard. */
+		hint?: string;
 		/** Further controls, shown beside the microphone switch. */
 		controls?: Snippet;
 	}
 
-	let { listener, onenabledchange, controls }: Props = $props();
+	let { listener, onenabledchange, hint = 'Listening…', controls }: Props = $props();
 
 	const hasSwitch = $derived(listener.status === 'listening' || listener.status === 'off');
 </script>
@@ -87,7 +89,7 @@
 			<p class="ml-auto flex min-w-0 items-center gap-2" role="status">
 				<span class="bg-secondary-500 size-3 shrink-0 animate-pulse rounded-full"></span>
 				<span class="truncate">
-					{listener.heard ? `Heard: “${listener.heard}”` : 'Listening… say the number in German'}
+					{listener.heard ? `Heard: “${listener.heard}”` : hint}
 				</span>
 			</p>
 		{:else}

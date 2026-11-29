@@ -1,5 +1,17 @@
 import numbersBanner from '#lib/assets/modules/numbers.svg';
 
+/**
+ * How a module is answered, shown as a coloured label on its card:
+ * voice-or-typing – the microphone is optional
+ * voice-required  – cannot be used without a microphone
+ */
+export type InputMode = 'voice-or-typing' | 'voice-required';
+
+export const INPUT_MODES: Record<InputMode, { label: string; classes: string }> = {
+	'voice-or-typing': { label: 'Voice or typing', classes: 'preset-tonal-primary' },
+	'voice-required': { label: 'Microphone required', classes: 'preset-filled-secondary-500' }
+};
+
 /** The learning modules shown on the landing page. Add new modules here. */
 export interface LearningModule {
 	id: string;
@@ -10,8 +22,7 @@ export interface LearningModule {
 	href: string;
 	/** Banner at the top of the card, 21:9. */
 	image: string;
-	/** Two short facts for the card footer. */
-	footer: [string, string];
+	input: InputMode;
 }
 
 export const MODULES: LearningModule[] = [
@@ -22,6 +33,6 @@ export const MODULES: LearningModule[] = [
 		description: 'See a number, say it in German. The ones you hesitate on come back sooner.',
 		href: '/numbers',
 		image: numbersBanner,
-		footer: ['Voice or typing', '0 – 9999']
+		input: 'voice-or-typing'
 	}
 ];

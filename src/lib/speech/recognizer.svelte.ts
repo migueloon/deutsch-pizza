@@ -62,6 +62,8 @@ export class SpeechListener {
 	error = $state('');
 
 	onspeech: SpeechHandler | null = null;
+	/** How many guesses the recogniser returns per utterance. Set before listening starts. */
+	alternatives = 3;
 
 	private recognition: Recognition | null = null;
 	/** True while we want the recogniser running; it stops by itself after silence. */
@@ -181,7 +183,7 @@ export class SpeechListener {
 		recognition.lang = 'de-DE';
 		recognition.continuous = true;
 		recognition.interimResults = true;
-		recognition.maxAlternatives = 3;
+		recognition.maxAlternatives = this.alternatives;
 		this.consumedIndex = -1;
 		this.latestIndex = -1;
 

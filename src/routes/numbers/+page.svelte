@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import { playFeedback, unlockAudio } from '#lib/audio/feedback.ts';
-	import MicStatus from '#lib/components/numbers/MicStatus.svelte';
+	import MicStatus from '#lib/components/MicStatus.svelte';
 	import SetToggles from '#lib/components/numbers/SetToggles.svelte';
 	import { NumbersPractice } from '#lib/modules/numbers/session.svelte.ts';
 	import { formatPercent } from '#lib/modules/numbers/stats.ts';
@@ -107,7 +107,11 @@
 <!-- One column on small screens; practice beside the settings on large ones. -->
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 	<div class="space-y-6">
-		<MicStatus {listener} onenabledchange={setMic}>
+		<MicStatus
+			{listener}
+			hint="Listening… say the number in German"
+			onenabledchange={setMic}
+		>
 			{#snippet controls()}
 				<Switch
 					checked={practice.soundEnabled}
