@@ -13,6 +13,7 @@ A number is shown as digits; you answer with its German name.
 - **Answer sounds.** A short, quiet cue for each outcome (fast, ok, slow, wrong), generated in the browser. On by default, with a toggle.
 - **Hear it.** A button reads the number aloud in German (Chrome's Google voice, otherwise the device's voice). Pressed before answering, it also shows the answer and counts as a miss. The microphone waits while the voice speaks.
 - **Microphone log.** Open the page with `?miclog` in the address (`/numbers?miclog`) to see what the speech recogniser is doing, for when it stops hearing. Each answer gets a fresh recognition session, and a session that goes quiet for 20 seconds is replaced.
+- **Time to read the answer.** After a miss, the answer stays on screen until you press Continue (or Enter or Space). When you practise by voice it continues by itself after 4 seconds, shown by a bar running out; tap the card to keep it. Under the card, a *Before:* line keeps the answer to the previous number while you work on the next. All modules built on the practice screen do this.
 - **Pause.** A Pause button (or Esc) hides the number and stops the microphone; nothing is timed or recorded, and you resume with a new number. Practice also pauses by itself when you switch tab or window, and a correct answer that took more than 30 seconds is not counted.
 - **Number sets.** `0–10` and `11–20` are on by default, so a beginner can switch off `11–20` and start with eleven numbers. Toggles enable `21–99`, `100–999` and `1000–9999`.
 - **Focused drills.** A collapsible group of sets that target one pattern and overlap the ranges: *Only tens* (10–100), *Easily confused* (13/30 … 19/90), *Only hundreds* (100–900) and *Years* (1900–2030). With *Years* on, the answer also shows the year reading (`neunzehnhundertvierundachtzig`); both readings are accepted.
@@ -50,6 +51,20 @@ A clock is shown and you say or type the time in German (*Wie spät ist es?*).
 - **Repetition, pause, sounds and stats** work as in Numbers, with more generous speed thresholds (fast under 2.5 s, ok under 5 s), since reading a clock takes longer than reading a number.
 
 The German time logic is in `src/lib/german/time.ts`.
+
+### Der Die Das (Artikel) — `/articles`
+
+A noun is shown with its English meaning; you answer with its article.
+
+- **Three buttons.** *der*, *die*, *das*, large enough for a thumb, so the module works on a phone. On a keyboard they are keys 1, 2 and 3. Each article keeps one colour everywhere (der blue, die red, das green).
+- **Voice is optional and off by default.** Say the article with the noun (*der Tisch*). Speech recognition may quietly correct a wrong article into the right one, so the buttons are the honest test.
+- **Rules are pointed out.** The answer names the reason where there is one: endings without exceptions (*-ung*, *-heit*, *-keit*, *-schaft*, *-ion*, *-tät*, *-chen*, *-ment* …), tendencies (*most nouns in -e are die*), and groups (*days, months and seasons are der*). After a miss the answer stays until you continue, and the *Before:* line under the card keeps the last noun's rule in view.
+- **Topics.** About 430 A1/A2 nouns in eight topics: *Essen und Trinken* and *Familie und Leute* (on by default), *Wohnung*, *Stadt und Verkehr*, *Zeit*, *Körper und Kleidung*, *Arbeit und Schule*, *Freizeit und Natur*.
+- **Focused drills.** *Rule endings* (only nouns whose ending decides the gender), *Exceptions and traps* (*das Mädchen*, *der Käse*, *die Butter*) and *Same word, two genders* (*der See* / *die See*).
+- **Hear it, repetition, pause, sounds** work as in Numbers.
+- **Stats** (`/articles/stats`). As in Numbers, plus accuracy per article, to show whether one gender is the weak one.
+
+The nouns are in `src/lib/modules/articles/nouns.ts`, one line each (`'der Tisch|table'`), and the ending rules in `rules.ts`. The genders were written from memory: correct anything that looks wrong there.
 
 ### Subway (Bestellen) — `/subway`
 

@@ -5,6 +5,7 @@
 	import DayPartsReference from '#lib/components/time/DayPartsReference.svelte';
 	import DigitalClock from '#lib/components/time/DigitalClock.svelte';
 	import { TimePractice, type ClockFace } from '#lib/modules/time/session.svelte.ts';
+	import { timeFromId, toGermanTime } from '#lib/german/time.ts';
 	import { getProgressStore } from '#lib/storage/progress-store.ts';
 
 	const practice = new TimePractice(getProgressStore());
@@ -32,6 +33,14 @@
 			{:else}
 				<DigitalClock time={practice.time} />
 			{/if}
+		{/if}
+	{/snippet}
+
+	{#snippet recap(itemId)}
+		{@const said = toGermanTime(timeFromId(itemId))}
+		<span lang="de"><strong>{said.everyday}</strong> {said.dayPart}</span>
+		{#if said.official !== said.everyday}
+			<span class="text-surface-600-400 text-sm" lang="de">{said.official}</span>
 		{/if}
 	{/snippet}
 

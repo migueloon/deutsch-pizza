@@ -55,6 +55,8 @@ export interface Subject {
 	settleMs?: number;
 	/** Module-specific switches and their defaults. */
 	options?: Record<string, boolean>;
+	/** Whether the microphone is on before the learner chooses. Defaults to on. */
+	micDefault?: boolean;
 }
 
 /** How long the "correct" confirmation stays before the next item. */
@@ -76,6 +78,20 @@ export class Practice {
 	lastGrade = $state<Grade | null>(null);
 	/** The last correct answer came after a long idle stretch and was left out of the stats. */
 	uncounted = $state(false);
+	/**
+	 * The item was missed and then answered: its answer stays on screen until
+	 * the learner continues, so there is time to read it.
+	 */
+	held = $state(false);
+	/** While held: the time after which practice continues by itself, or null if it waits. */
+	countdownMs = $state<number | null>(null);
+	/** The item answered before the current one, for a reminder of its answer. */
+	previous = $state<string | null>(null);
+	/**
+	 * Set by the page: how long a held answer waits before continuing by itself.
+	 * Null waits for the learner; a time suits hands-free practice by voice.
+	 */
+	autoContinueMs: number | null = null;
 	/** While paused the item is hidden and nothing is timed, graded or recorded. */
 	paused = $state(false);
 	enabledSets = $state<string[]>([]);
@@ -106,6 +122,7 @@ export class Practice {
 		this.subject = subject;
 		this.enabledSets = subject.sanitizeSets(undefined);
 		this.options = { ...subject.options };
+		this.micEnabled = subject.micDefault ?? true;
 	}
 
 	async load(): Promise<void> {
@@ -116,7 +133,7 @@ export class Practice {
 		]);
 		this.states = new Map(states.map((state) => [state.itemId, state]));
 		this.enabledSets = this.subject.sanitizeSets(settings?.enabledSets);
-		this.micEnabled = settings?.micEnabled ?? true;
+		this.micEnabled = settings?.micEnabled ?? this.subject.micDefault ?? true;
 		this.soundEnabled = settings?.soundEnabled ?? true;
 		// Only options the module knows; saved values win over the defaults.
 		for (const key of Object.keys(this.options)) {
@@ -229,9 +246,26 @@ export class Practice {
 		this.next();
 	}
 
+	/** Leaves a held answer and goes on. */
+	continue(): void {
+		if (this.held && !this.paused) this.next();
+	}
+
+	/** Stops a held answer from continuing by itself. */
+	hold(): void {
+		if (!this.held || this.countdownMs === null) return;
+		if (this.advanceTimer) clearTimeout(this.advanceTimer);
+		this.advanceTimer = null;
+		this.countdownMs = null;
+	}
+
 	/** Moves to the next item. */
 	next(): void {
 		this.clearTimers();
+		// Answered or revealed items are remembered; skipped ones are not.
+		if (this.graded && this.item !== null) this.previous = this.item;
+		this.held = false;
+		this.countdownMs = null;
 		const id = this.session?.next() ?? null;
 		if (id !== null) this.prepare(id);
 		this.item = id;
@@ -257,6 +291,8 @@ export class Practice {
 			(id) => this.subject.sets.find((set) => set.id === id)?.items() ?? []
 		);
 		this.session = new Session(groups, this.states);
+		this.graded = false;
+		this.previous = null;
 		this.next();
 	}
 
@@ -271,8 +307,19 @@ export class Practice {
 		}
 		this.onfeedback?.(!correct ? 'wrong' : firstTry && this.lastGrade ? this.lastGrade : 'ok');
 		if (correct) {
+			// A revealed answer was already read; a missed one was not seen yet.
+			const seen = this.phase === 'revealed';
 			this.phase = 'correct';
-			this.advanceTimer = setTimeout(() => this.next(), ADVANCE_DELAY_MS);
+			if (firstTry || seen) {
+				this.advanceTimer = setTimeout(() => this.next(), ADVANCE_DELAY_MS);
+			} else {
+				// It stays until the learner goes on.
+				this.held = true;
+				this.countdownMs = this.autoContinueMs;
+				if (this.countdownMs !== null) {
+					this.advanceTimer = setTimeout(() => this.next(), this.countdownMs);
+				}
+			}
 		} else {
 			this.wrongAnswer = answer;
 			// Keep the answer on screen if it was already revealed.

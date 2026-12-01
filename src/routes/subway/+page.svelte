@@ -84,7 +84,7 @@
 
 	function setMic(enabled: boolean) {
 		void sim.setMicEnabled(enabled);
-		if (enabled) listener.start();
+		if (enabled) void listener.enable();
 		else listener.stop();
 	}
 

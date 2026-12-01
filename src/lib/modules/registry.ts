@@ -1,3 +1,4 @@
+import articlesBanner from '#lib/assets/modules/articles.svg';
 import numbersBanner from '#lib/assets/modules/numbers.svg';
 import subwayBanner from '#lib/assets/modules/subway.svg';
 import timeBanner from '#lib/assets/modules/time.svg';
@@ -5,12 +6,14 @@ import timeBanner from '#lib/assets/modules/time.svg';
 /**
  * How a module is answered, shown as a coloured label on its card:
  * voice-or-typing – the microphone is optional
+ * tap-or-voice    – answered with buttons; works well on a phone
  * voice-required  – cannot be used without a microphone
  */
-export type InputMode = 'voice-or-typing' | 'voice-required';
+export type InputMode = 'voice-or-typing' | 'tap-or-voice' | 'voice-required';
 
 export const INPUT_MODES: Record<InputMode, { label: string; classes: string }> = {
 	'voice-or-typing': { label: 'Voice or typing', classes: 'preset-tonal-primary' },
+	'tap-or-voice': { label: 'Tap or voice', classes: 'preset-tonal-primary' },
 	'voice-required': { label: 'Microphone required', classes: 'preset-filled-secondary-500' }
 };
 
@@ -45,6 +48,15 @@ export const MODULES: LearningModule[] = [
 		href: '/time',
 		image: timeBanner,
 		input: 'voice-or-typing'
+	},
+	{
+		id: 'articles',
+		title: 'Der Die Das',
+		german: 'Artikel',
+		description: 'See a noun, pick its article. Endings that give the gender away are pointed out.',
+		href: '/articles',
+		image: articlesBanner,
+		input: 'tap-or-voice'
 	},
 	{
 		id: 'subway',

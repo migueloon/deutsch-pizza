@@ -123,9 +123,16 @@ export class SpeechListener {
 			// Browser cannot report the permission: ask through the button.
 		}
 		if (state === 'denied') this.status = 'denied';
+		// Switched off: do not ask for a permission that is not wanted yet.
+		else if (!enabled) this.status = 'off';
 		else if (state === 'prompt') this.status = 'prompt';
-		else if (enabled) this.start();
-		else this.status = 'off';
+		else this.start();
+	}
+
+	/** Switches listening on at the user's request (a click), asking for permission first if needed. */
+	async enable(): Promise<void> {
+		if (this.permission?.state === 'prompt') await this.requestPermission();
+		else this.start();
 	}
 
 	/** Shows the browser's permission prompt (must be called from a click), then listens. */
@@ -259,7 +266,7 @@ export class SpeechListener {
 		if (state === 'denied') {
 			this.halt();
 			this.status = 'denied';
-		} else if (state === 'prompt' && this.status !== 'listening') {
+		} else if (state === 'prompt' && this.status !== 'listening' && this.status !== 'off') {
 			this.status = 'prompt';
 		} else if (state === 'granted' && (this.status === 'denied' || this.status === 'prompt')) {
 			this.start();

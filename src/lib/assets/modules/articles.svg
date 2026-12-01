@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" role="img" aria-label="The three German articles: der, die, das">
+	<rect width="840" height="360" fill="#1c1c1c" />
+	<g font-family="ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace" text-anchor="middle">
+		<rect x="90" y="60" width="180" height="180" rx="20" fill="#2563eb" />
+		<rect x="330" y="60" width="180" height="180" rx="20" fill="#dc2626" />
+		<rect x="570" y="60" width="180" height="180" rx="20" fill="#15803d" />
+		<g font-size="76" font-weight="700" fill="#ffffff">
+			<text x="180" y="176">der</text>
+			<text x="420" y="176">die</text>
+			<text x="660" y="176">das</text>
+		</g>
+		<g font-size="34" fill="#e6e6e6">
+			<text x="180" y="300">Tisch</text>
+			<text x="420" y="300">Lampe</text>
+			<text x="660" y="300">Bett</text>
+		</g>
+	</g>
+</svg>

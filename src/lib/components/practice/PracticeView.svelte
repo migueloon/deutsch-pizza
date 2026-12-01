@@ -29,6 +29,16 @@
 		prompt: Snippet;
 		/** The answer written out, shown once it is given or revealed. */
 		answer: Snippet;
+		/** The answer to an earlier item, in one line: shown under the card while the next is asked. */
+		recap?: Snippet<[string]>;
+		/** Replaces the typed-answer field, for modules answered another way. */
+		input?: Snippet;
+		/** How to answer, shown under the question. */
+		questionHint?: string;
+		/** How to go on once the answer is shown. */
+		revealedHint?: string;
+		/** What to say, shown while the microphone listens. */
+		micHint?: string;
 		/** The answer as German text to read aloud. Adds a "Hear it" button. */
 		spoken?: string;
 		/** Module-specific settings, shown above the sets. */
@@ -37,8 +47,24 @@
 		reference?: Snippet;
 	}
 
-	let { practice, title, german, statsHref, noun, setsHeading, prompt, answer, spoken, settings, reference }: Props =
-		$props();
+	let {
+		practice,
+		title,
+		german,
+		statsHref,
+		noun,
+		setsHeading,
+		prompt,
+		answer,
+		recap,
+		input: customInput,
+		questionHint = 'Say it in German, or type it',
+		revealedHint = 'Say or type it to continue',
+		micHint,
+		spoken,
+		settings,
+		reference
+	}: Props = $props();
 
 	const listener = new SpeechListener();
 	// Chrome's Google voice where there is one, otherwise the device's German voice.
@@ -52,6 +78,9 @@
 
 	let typed = $state('');
 	let input = $state<HTMLInputElement>();
+
+	/** How long a missed item's answer stays when practising by voice. */
+	const AUTO_CONTINUE_MS = 4000;
 
 	const gradeLabels: Record<Grade, string> = {
 		fast: 'Fast',
@@ -87,6 +116,11 @@
 		else listener.resume();
 	});
 
+	// Hands-free practice must not wait for a tap: a held answer then continues by itself.
+	$effect(() => {
+		practice.autoContinueMs = listener.status === 'listening' ? AUTO_CONTINUE_MS : null;
+	});
+
 	// The voice stops with the item it belongs to.
 	$effect(() => {
 		void practice.item;
@@ -98,6 +132,8 @@
 	function hear() {
 		if (!spoken) return;
 		practice.reveal();
+		// Listening takes time: a held answer waits for it.
+		practice.hold();
 		speaker.speak(spoken);
 	}
 
@@ -131,6 +167,11 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		unlockAudio();
+		if (practice.held && (event.key === 'Enter' || event.key === ' ')) {
+			event.preventDefault();
+			practice.continue();
+			return;
+		}
 		if (event.key !== 'Escape' || !practice.loaded) return;
 		event.preventDefault();
 		if (practice.paused) resume();
@@ -145,7 +186,7 @@
 
 	function setMic(enabled: boolean) {
 		void practice.setMicEnabled(enabled);
-		if (enabled) listener.start();
+		if (enabled) void listener.enable();
 		else listener.stop();
 	}
 </script>
@@ -171,12 +212,17 @@
 -->
 <div
 	class={[
-		'grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start',
+		// minmax(0, …): a column may be narrower than its longest unbroken line.
+		'grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start',
 		reference && 'xl:grid-cols-[15rem_minmax(0,1fr)_22rem]'
 	]}
 >
 	<div class="space-y-6">
-		<MicStatus {listener} hint="Listening… say the {noun} in German" onenabledchange={setMic}>
+		<MicStatus
+			{listener}
+			hint={micHint ?? `Listening… say the ${noun} in German`}
+			onenabledchange={setMic}
+		>
 			{#snippet controls()}
 				<Switch checked={practice.soundEnabled} onCheckedChange={(event) => setSound(event.checked)}>
 					<Switch.Control>
@@ -208,15 +254,26 @@
 				<p class="text-surface-600-400 text-sm">or press Esc</p>
 			</section>
 		{:else}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<section
+				onclick={() => practice.hold()}
 				class={[
-					'card space-y-6 border-2 p-6 text-center transition-colors sm:p-10',
+					'card relative space-y-6 overflow-hidden border-2 p-6 text-center transition-colors sm:p-10',
 					practice.phase === 'correct' && 'border-success-500',
 					practice.phase === 'wrong' && 'border-secondary-500',
 					(practice.phase === 'question' || practice.phase === 'revealed') && 'border-surface-200-800'
 				]}
 				aria-label="Current {noun}"
 			>
+				{#if practice.held && practice.countdownMs !== null}
+					<!-- Runs out as the answer's time does. -->
+					<div
+						class="countdown bg-primary-500 absolute top-0 left-0 h-1 w-full"
+						style:animation-duration="{practice.countdownMs}ms"
+						aria-hidden="true"
+					></div>
+				{/if}
+
 				{@render prompt()}
 
 				<div class="flex min-h-24 flex-col items-center justify-center gap-1" aria-live="polite">
@@ -224,20 +281,29 @@
 						{@render answer()}
 						{#if practice.uncounted}
 							<p class="text-surface-600-400">✓ Not counted — that took a long while</p>
+						{:else if practice.held}
+							<p class="text-surface-600-400">
+								{practice.countdownMs === null
+									? 'Missed first — it will come back soon'
+									: 'Missed first — tap here to keep it on screen'}
+							</p>
 						{:else if practice.lastGrade}
 							<p class="text-surface-600-400">✓ {gradeLabels[practice.lastGrade]}</p>
 						{/if}
 					{:else if practice.phase === 'revealed'}
 						{@render answer()}
-						<p class="text-surface-600-400">Say or type it to continue</p>
+						<p class="text-surface-600-400">{revealedHint}</p>
 					{:else if practice.phase === 'wrong'}
 						<p class="font-bold">✗ “{practice.wrongAnswer}” is not it</p>
 						<p class="text-surface-600-400">Try again, or show the answer</p>
 					{:else}
-						<p class="text-surface-600-400">Say it in German, or type it</p>
+						<p class="text-surface-600-400">{questionHint}</p>
 					{/if}
 				</div>
 
+				{#if customInput}
+					{@render customInput()}
+				{:else}
 				<form class="mx-auto flex max-w-md gap-2" onsubmit={submit}>
 					<label class="sr-only" for="answer">Your answer in German</label>
 					<!-- svelte-ignore a11y_autofocus -->
@@ -257,9 +323,19 @@
 					/>
 					<button type="submit" class="btn preset-filled-primary-500">Check</button>
 				</form>
+				{/if}
 
 				<div class="flex justify-center gap-2">
-					{#if practice.phase === 'revealed'}
+					{#if practice.held}
+						<button
+							type="button"
+							class="btn preset-filled-primary-500"
+							title="Continue (Enter)"
+							onclick={() => practice.continue()}
+						>
+							Continue
+						</button>
+					{:else if practice.phase === 'revealed'}
 						<button type="button" class="btn preset-tonal" onclick={() => practice.next()}>
 							Next {noun}
 						</button>
@@ -278,7 +354,7 @@
 							type="button"
 							class="btn preset-tonal"
 							title="Hear how it is said. Before you answer, this also shows the answer."
-							disabled={practice.phase === 'correct'}
+							disabled={practice.phase === 'correct' && !practice.held}
 							onclick={hear}
 						>
 							<span aria-hidden="true">🔊</span> Hear it
@@ -289,6 +365,16 @@
 					</button>
 				</div>
 			</section>
+
+			{#if recap}
+				<!-- Keeps its height when empty, so the page does not jump. -->
+				<div class="flex min-h-7 flex-wrap items-baseline justify-center gap-x-3 text-center">
+					{#if practice.previous !== null}
+						<span class="text-surface-600-400 text-sm">Before:</span>
+						{@render recap(practice.previous)}
+					{/if}
+				</div>
+			{/if}
 
 			<p class="text-surface-600-400 text-center" role="status">
 				{#if practice.sessionAnswers === 0}
@@ -335,3 +421,16 @@
 		</aside>
 	{/if}
 </div>
+
+<style>
+	.countdown {
+		transform-origin: left;
+		animation: countdown linear forwards;
+	}
+
+	@keyframes countdown {
+		to {
+			transform: scaleX(0);
+		}
+	}
+</style>
