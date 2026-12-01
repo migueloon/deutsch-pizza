@@ -309,14 +309,37 @@ export class Practice {
 	/** Hook for modules: called with each item just before it is shown. */
 	protected prepare(_itemId: string): void {}
 
+	/** Hook for modules: whether an item of an enabled set is practised right now. */
+	protected accepts(_itemId: string): boolean {
+		return true;
+	}
+
+	/** Hook for modules: called after an item was graded. */
+	protected afterGrade(_itemId: string, _correct: boolean): void {}
+
+	/** Whether an item was ever answered. */
+	protected wasSeen(itemId: string): boolean {
+		return (this.states.get(itemId)?.seen ?? 0) > 0;
+	}
+
+	/** Lets an item into the running session that `accepts` kept out when it began. */
+	protected offer(itemId: string): void {
+		this.session?.offer(itemId);
+	}
+
+	/** Starts over with the current sets, after something changed what `accepts` lets through. */
+	protected restart(): void {
+		if (this.loaded) this.startSession();
+	}
+
 	/** True when answers are not being taken. */
 	private blocked(): boolean {
 		return this.paused || this.item === null || this.phase === 'correct';
 	}
 
 	private startSession(): void {
-		const groups = this.enabledSets.map(
-			(id) => this.subject.sets.find((set) => set.id === id)?.items() ?? []
+		const groups = this.enabledSets.map((id) =>
+			(this.subject.sets.find((set) => set.id === id)?.items() ?? []).filter((item) => this.accepts(item))
 		);
 		this.session = new Session(groups, this.states, Math.random, this.familiarity);
 		this.graded = false;
@@ -396,6 +419,7 @@ export class Practice {
 		void this.store.addAttempt(attempt);
 		this.recorder.answer(correct);
 		this.recordMasteredSets(itemId);
+		this.afterGrade(itemId, correct);
 		// A miss here says something about the same concept in the other modules.
 		if (!correct) void nudgeOthers(this.store, MODULE_CONCEPTS, module, itemId, now);
 	}

@@ -7,9 +7,11 @@
 		sets: PracticeSet[];
 		enabled: string[];
 		ontoggle: (id: string, enabled: boolean) => void;
+		/** Name of the collapsible group that holds the sets of kind "drill". */
+		drillsHeading?: string;
 	}
 
-	let { heading, sets, enabled, ontoggle }: Props = $props();
+	let { heading, sets, enabled, ontoggle, drillsHeading = 'Focused drills' }: Props = $props();
 
 	const ranges = $derived(sets.filter((set) => set.kind === 'range'));
 	const drills = $derived(sets.filter((set) => set.kind === 'drill'));
@@ -48,7 +50,7 @@
 
 <section class="space-y-3" aria-labelledby="sets-heading">
 	<h2 id="sets-heading" class="h5">{heading}</h2>
-	<ul class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
+	<ul class="grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
 		{#each ranges as set (set.id)}
 			{@render row(set)}
 		{/each}
@@ -61,7 +63,7 @@
 			onOpenChange={(event) => (chosenOpen = event.open)}
 		>
 			<Collapsible.Trigger class="btn preset-tonal w-full justify-between">
-				<span>Focused drills</span>
+				<span>{drillsHeading}</span>
 				<span class="flex items-center gap-2">
 					{#if drillsOn > 0}
 						<span class="badge preset-filled-primary-500">{drillsOn} on</span>
@@ -70,7 +72,7 @@
 				</span>
 			</Collapsible.Trigger>
 			<Collapsible.Content>
-				<ul class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
+				<ul class="grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
 					{#each drills as set (set.id)}
 						{@render row(set)}
 					{/each}

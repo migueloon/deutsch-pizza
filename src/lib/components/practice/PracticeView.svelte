@@ -33,6 +33,10 @@
 		recap?: Snippet<[string]>;
 		/** Replaces the typed-answer field, for modules answered another way. */
 		input?: Snippet;
+		/** False shows the typed-answer field although `input` is given, for items answered by typing. */
+		inputActive?: boolean;
+		/** Name of the collapsible group of sets, if the module's drills are not "Focused drills". */
+		drillsHeading?: string;
 		/** How to answer, shown under the question. */
 		questionHint?: string;
 		/** How to go on once the answer is shown. */
@@ -58,6 +62,8 @@
 		answer,
 		recap,
 		input: customInput,
+		inputActive = true,
+		drillsHeading,
 		questionHint = 'Say it in German, or type it',
 		revealedHint = 'Say or type it to continue',
 		micHint,
@@ -301,7 +307,7 @@
 					{/if}
 				</div>
 
-				{#if customInput}
+				{#if customInput && inputActive}
 					{@render customInput()}
 				{:else}
 				<form class="mx-auto flex max-w-md gap-2" onsubmit={submit}>
@@ -414,6 +420,7 @@
 			{@render settings?.()}
 			<SetToggles
 				heading={setsHeading}
+				{drillsHeading}
 				sets={practice.subject.sets}
 				enabled={practice.enabledSets}
 				ontoggle={(id, on) => practice.toggleSet(id, on)}

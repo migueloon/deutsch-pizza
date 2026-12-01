@@ -16,7 +16,8 @@
 				></span>
 				<span class="min-w-0">
 					<span class="block font-bold" lang="de">{part.id}</span>
-					<span class="text-surface-600-400 block text-sm whitespace-nowrap">
+					<!-- May wrap: two columns on a phone leave it little room. -->
+					<span class="text-surface-600-400 block text-sm sm:whitespace-nowrap">
 						{part.hours[0]}–{part.hours[1]} Uhr · {part.english}
 					</span>
 				</span>

@@ -52,6 +52,39 @@ A clock is shown and you say or type the time in German (*Wie spät ist es?*).
 
 The German time logic is in `src/lib/german/time.ts`.
 
+### Dates (Datum) — `/dates`
+
+A date is shown in digits (`3.10.`) and you say or type it in German.
+
+- **Both usual forms are accepted and shown:** *der dritte Oktober* (the answer to *Der Wievielte ist heute?*) and *am dritten Oktober* (the answer to *Wann?*), also with the month as a number (*der dritte Zehnte*) and in the accusative (*den dritten Oktober*).
+- **Sets.** *Ordinals 1.–31.* is on by default (*der erste … der einunddreißigste*); then *Day and month*, *With the weekday* (*Mittwoch, der dritte Oktober*) and *With the year*, read the way years are said (*neunzehnhundertneunzig*).
+- **Everything shown must be said.** A date shown with its year or weekday needs them in the answer.
+- **Typed answers must be in words.** Digits are accepted from speech recognition, which writes them itself (*3. Oktober*).
+
+The German date logic is in `src/lib/german/dates.ts`.
+
+### Prices and measures (Preise und Mengen) — `/prices`
+
+A price tag or an amount is shown (`3,50 €`, `500 g`, `1,5 l`) and you say or type it.
+
+- **Prices** as said at the till: *drei Euro fünfzig*. Also accepted: *drei Euro und fünfzig Cent*, *drei fünfzig*. Sets: *Whole euros* and *Cents* (on by default), *Euros and cents*, *Larger amounts*.
+- **Measures.** *Weights* (g, kg), *Volumes* (ml, l) and *Lengths* (cm, m, km), with the halves as they are said: *ein halbes Kilo*, *anderthalb Liter* (or *eineinhalb*), *zweieinhalb Kilo*. *… Komma fünf* is accepted too.
+- **Typed answers must be in words**, as in Dates.
+
+The logic is in `src/lib/german/prices.ts`.
+
+### Vocabulary (Wortschatz) — `/vocabulary`
+
+About 700 everyday words, practised in two directions.
+
+- **Understand.** The German word is shown; tap its meaning out of four (keys 1–4). The other three come from the same group of words.
+- **Say it.** The meaning is shown; say or type the German. For a noun the article may be left out, but a wrong article is wrong. Where two words mean the same (*beginnen* / *anfangen*, *das Geschäft* / *der Laden*), either is accepted.
+- **A word is asked for in German only after you have met its meaning.** Each direction has a switch; with *Understand* off, every word is asked for directly.
+- **Words.** *Kleine Wörter* and *Verben* are on by default; *Adjektive*, *Farben*, *Länder und Sprachen* and *Monate* can be switched on. *Nouns by topic* holds the eight topics of Der Die Das, with the same nouns: a miss on a noun in one module brings it back in the other.
+- **Stats** show both directions separately.
+
+The words are in `src/lib/modules/vocabulary/words.ts`, one per entry (`'gehen|to go'`); the nouns come from `src/lib/modules/articles/nouns.ts`.
+
 ### Der Die Das (Artikel) — `/articles`
 
 A noun is shown with its English meaning; you answer with its article.
@@ -128,7 +161,7 @@ Stack: SvelteKit 3, Svelte 5, Tailwind CSS 4 and [Skeleton](https://www.skeleton
 ### Layout
 
 ```
-src/lib/german/      German language logic (numbers, times, alphabet)
+src/lib/german/      German language logic (numbers, times, dates, prices, alphabet)
 src/lib/practice/    the practice engine shared by all modules, time and mastery, stats figures
 src/lib/knowledge/   what one module learns from another
 src/lib/content/     the list of hand-written content for the review page

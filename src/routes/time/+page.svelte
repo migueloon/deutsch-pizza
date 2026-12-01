@@ -56,7 +56,7 @@
 	{#snippet settings()}
 		<section class="space-y-3" aria-labelledby="faces-heading">
 			<h2 id="faces-heading" class="h5">Clocks</h2>
-			<ul class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
+			<ul class="grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
 				{#each faces as face (face.id)}
 					{@const isOn = practice.options[face.id]}
 					<li class="border-surface-200-800 border-b">

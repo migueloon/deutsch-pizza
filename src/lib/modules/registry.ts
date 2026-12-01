@@ -1,7 +1,10 @@
 import articlesBanner from '#lib/assets/modules/articles.svg';
+import datesBanner from '#lib/assets/modules/dates.svg';
 import numbersBanner from '#lib/assets/modules/numbers.svg';
+import pricesBanner from '#lib/assets/modules/prices.svg';
 import subwayBanner from '#lib/assets/modules/subway.svg';
 import timeBanner from '#lib/assets/modules/time.svg';
+import vocabularyBanner from '#lib/assets/modules/vocabulary.svg';
 
 /**
  * How a module is answered, shown as a coloured label on its card:
@@ -61,6 +64,36 @@ export const MODULES: LearningModule[] = [
 		image: timeBanner,
 		input: 'voice-or-typing',
 		group: 'speaking'
+	},
+	{
+		id: 'dates',
+		title: 'Dates',
+		german: 'Datum',
+		description: 'See a date, say it in German: der dritte Oktober, am dritten Oktober.',
+		href: '/dates',
+		image: datesBanner,
+		input: 'voice-or-typing',
+		group: 'speaking'
+	},
+	{
+		id: 'prices',
+		title: 'Prices and measures',
+		german: 'Preise und Mengen',
+		description: 'Read a price tag or a weight aloud: drei Euro fünfzig, ein halbes Kilo.',
+		href: '/prices',
+		image: pricesBanner,
+		input: 'voice-or-typing',
+		group: 'speaking'
+	},
+	{
+		id: 'vocabulary',
+		title: 'Vocabulary',
+		german: 'Wortschatz',
+		description: 'About 700 everyday words, both ways: understand the German, and say it yourself.',
+		href: '/vocabulary',
+		image: vocabularyBanner,
+		input: 'tap-or-voice',
+		group: 'words'
 	},
 	{
 		id: 'articles',

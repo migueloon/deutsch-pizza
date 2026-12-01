@@ -155,6 +155,12 @@ export class Session {
 		return pick;
 	}
 
+	/** Adds an item to those waiting to be introduced, unless it is already known here. */
+	offer(itemId: string): void {
+		if (this.due.has(itemId) || this.pools.some((pool) => pool.includes(itemId))) return;
+		this.pools.push([itemId]);
+	}
+
 	/** Records the grade for an item and schedules its return. */
 	answer(itemId: string, grade: Grade, strength: number): void {
 		this.step += 1;

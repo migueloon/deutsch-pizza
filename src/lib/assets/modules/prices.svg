@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" role="img" aria-label="A price tag of 3,50 euros and a weight of 500 grams, with their German readings">
+	<rect width="840" height="360" fill="#1c1c1c" />
+	<g font-family="ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace" text-anchor="middle">
+		<path d="M120 90h230a20 20 0 0 1 20 20v100a20 20 0 0 1-20 20H120l-50-70z" fill="#ffce00" />
+		<circle cx="112" cy="160" r="12" fill="#1c1c1c" />
+		<text x="245" y="182" font-size="62" font-weight="700" fill="#000000">3,50 €</text>
+		<rect x="480" y="90" width="270" height="140" rx="20" fill="#000000" stroke="#4a4a4a" stroke-width="2" />
+		<text x="615" y="182" font-size="62" font-weight="700" fill="#ffffff">500 g</text>
+		<g font-size="30" fill="#e6e6e6">
+			<text x="230" y="300">drei Euro fünfzig</text>
+			<text x="615" y="300">fünfhundert Gramm</text>
+		</g>
+	</g>
+</svg>

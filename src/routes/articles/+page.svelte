@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChoiceButtons from '#lib/components/practice/ChoiceButtons.svelte';
 	import PracticeView from '#lib/components/practice/PracticeView.svelte';
 	import { ARTICLE_COLORS } from '#lib/modules/articles/colors.ts';
 	import { ARTICLES, type Article } from '#lib/modules/articles/rules.ts';
@@ -22,18 +23,7 @@
 		if (article !== noun.article) tried.push(article);
 		practice.choose(article);
 	}
-
-	/** Keys 1, 2 and 3 press the three buttons. */
-	function onkeydown(event: KeyboardEvent) {
-		if (event.ctrlKey || event.metaKey || event.altKey) return;
-		const article = ARTICLES[Number(event.key) - 1];
-		if (!article) return;
-		event.preventDefault();
-		choose(article);
-	}
 </script>
-
-<svelte:window {onkeydown} />
 
 <PracticeView
 	{practice}
@@ -82,25 +72,12 @@
 	{/snippet}
 
 	{#snippet input()}
-		<div class="mx-auto grid max-w-md grid-cols-3 gap-2 sm:gap-3">
-			{#each ARTICLES as article, index (article)}
-				<button
-					type="button"
-					lang="de"
-					class={[
-						'btn flex-col gap-0 py-4 text-2xl font-bold disabled:opacity-30',
-						ARTICLE_COLORS[article].solid
-					]}
-					disabled={practice.phase === 'correct' || tried.includes(article)}
-					onclick={() => choose(article)}
-				>
-					{article}
-					<!-- The key hint is for keyboards; phones do not need it. -->
-					<span class="hidden text-xs font-normal opacity-80 sm:block" aria-hidden="true">
-						key {index + 1}
-					</span>
-				</button>
-			{/each}
-		</div>
+		<ChoiceButtons
+			choices={ARTICLES.map((article) => ({ id: article, label: article, classes: ARTICLE_COLORS[article].solid }))}
+			{tried}
+			locked={practice.phase === 'correct'}
+			lang="de"
+			onchoose={(article) => choose(article as Article)}
+		/>
 	{/snippet}
 </PracticeView>
