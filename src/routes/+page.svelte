@@ -1,13 +1,23 @@
 <script lang="ts">
-	import { INPUT_MODES, MODULES } from '#lib/modules/registry.ts';
+	import { INPUT_MODES, MODULES, MODULE_GROUPS } from '#lib/modules/registry.ts';
+
+	const groups = MODULE_GROUPS.map((group) => ({
+		...group,
+		modules: MODULES.filter((module) => module.group === group.id)
+	})).filter((group) => group.modules.length > 0);
 </script>
 
 <svelte:head>
 	<title>Deutsch Pizza</title>
 </svelte:head>
 
+{#each groups as group (group.id)}
+<section class="space-y-3" aria-labelledby="group-{group.id}">
+<h2 id="group-{group.id}" class="h4">
+	{group.title} <span class="text-surface-600-400 text-base font-normal">· {group.german}</span>
+</h2>
 <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-	{#each MODULES as module (module.id)}
+	{#each group.modules as module (module.id)}
 		<li>
 			<a
 				href={module.href}
@@ -22,7 +32,7 @@
 				<article class="flex-1 space-y-4 p-4">
 					<div>
 						<p class="h6">{module.german}</p>
-						<h2 class="h3">{module.title}</h2>
+						<h3 class="h3">{module.title}</h3>
 					</div>
 					<p class="opacity-60">{module.description}</p>
 				</article>
@@ -36,3 +46,5 @@
 		</li>
 	{/each}
 </ul>
+</section>
+{/each}

@@ -1,3 +1,16 @@
+/** When something counts as mastered. */
+export const MASTERY = {
+	/** An item is mastered at this strength: the "Fast" level of the stats pages. */
+	itemStrength: 5,
+	/** A set is mastered when this share of its items is. */
+	setShare: 0.9,
+	/**
+	 * Sets with more items than this are judged on the items practised, which
+	 * must number at least this many: nobody drills all of 1000–9999.
+	 */
+	sampleSize: 60
+} as const;
+
 /** Every tunable number of the speed-based scheduler lives here. */
 export const SRS = {
 	maxStrength: 8,

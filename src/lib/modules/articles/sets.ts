@@ -51,6 +51,12 @@ export const NOUNS = new Map<string, Noun>(
 	[...twins, ...byTopic.flatMap((topic) => topic.nouns)].map((noun) => [noun.id, noun])
 );
 
+/** A noun is one concept whatever is asked about it: its gender here, its meaning elsewhere. */
+export const nounConcepts = (itemId: string): string[] => {
+	const noun = NOUNS.get(itemId);
+	return noun ? [`noun:${noun.word}`] : [];
+};
+
 function drill(id: string, label: string, description: string, nouns: Noun[]): PracticeSet {
 	const ids = nouns.map((noun) => noun.id);
 	return { id, label, description, kind: 'drill', items: () => [...ids] };

@@ -2,18 +2,20 @@
 	import { onMount } from 'svelte';
 	import { FIELD_LABELS, type Field } from '#lib/modules/subway/order.ts';
 	import { SUBWAY_MODULE } from '#lib/modules/subway/simulator.svelte.ts';
-	import { formatPercent } from '#lib/practice/stats.ts';
-	import type { Attempt } from '#lib/srs/types.ts';
+	import { formatDuration, formatPercent, timePractised } from '#lib/practice/stats.ts';
+	import type { Attempt, PracticeSession } from '#lib/srs/types.ts';
 	import { getProgressStore } from '#lib/storage/progress-store.ts';
 
 	const store = getProgressStore();
 
 	let attempts = $state<Attempt[]>([]);
+	let sessions = $state<PracticeSession[]>([]);
 	let loaded = $state(false);
 
 	const rounds = $derived(attempts.filter((attempt) => attempt.itemId === 'round'));
 	const steps = $derived(attempts.filter((attempt) => attempt.itemId !== 'round'));
 	const tiles = $derived([
+		{ label: 'Time practised', value: formatDuration(timePractised(sessions).activeMs) },
 		{ label: 'Orders', value: String(rounds.length) },
 		{ label: 'Perfect orders', value: String(rounds.filter((round) => round.correct).length) },
 		{
@@ -34,7 +36,10 @@
 	);
 
 	async function load() {
-		attempts = await store.getAttempts(SUBWAY_MODULE);
+		[attempts, sessions] = await Promise.all([
+			store.getAttempts(SUBWAY_MODULE),
+			store.getSessions(SUBWAY_MODULE)
+		]);
 		loaded = true;
 	}
 
@@ -61,7 +66,7 @@
 {:else if rounds.length === 0}
 	<p>No orders yet. Finish an order with a ticket and your stats will appear here.</p>
 {:else}
-	<dl class="grid grid-cols-3 gap-3">
+	<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 		{#each tiles as tile (tile.label)}
 			<div class="card border-surface-200-800 border p-4">
 				<dt class="text-surface-600-400 text-sm">{tile.label}</dt>

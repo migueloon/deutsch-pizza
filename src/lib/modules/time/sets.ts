@@ -1,4 +1,4 @@
-import { timeId } from '#lib/german/time.ts';
+import { timeFromId, timeId } from '#lib/german/time.ts';
 import type { PracticeSet } from '#lib/practice/practice.svelte.ts';
 
 export const TIME_MODULE = 'time';
@@ -6,6 +6,19 @@ export const TIME_MODULE = 'time';
 const FIVE_STEPS = [5, 10, 20, 25, 35, 40, 50, 55];
 const NAMED_MINUTES = new Set([0, 15, 30, 45, ...FIVE_STEPS]);
 const OTHER_MINUTES = Array.from({ length: 60 }, (_, m) => m).filter((m) => !NAMED_MINUTES.has(m));
+
+/**
+ * What a time is about: the way it is said, and for an odd minute also that
+ * number ("zwölf nach drei" needs "zwölf").
+ */
+export function timeConcepts(itemId: string): string[] {
+	const { minute } = timeFromId(itemId);
+	if (minute === 0) return ['time:full'];
+	if (minute === 30) return ['time:half'];
+	if (minute === 15 || minute === 45) return ['time:quarter'];
+	if (FIVE_STEPS.includes(minute)) return ['time:five'];
+	return ['time:minute', `number:${minute}`];
+}
 
 /** Every hour of the day at each of the given minutes. */
 function timeSet(id: string, label: string, description: string, minutes: number[]): PracticeSet {

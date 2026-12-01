@@ -1,7 +1,7 @@
 import { parseNumber, parseSpoken, toGerman, toGermanYear } from '#lib/german/numbers.ts';
 import { Practice, type Subject } from '#lib/practice/practice.svelte.ts';
 import type { ProgressStore } from '#lib/storage/progress-store.ts';
-import { NUMBERS_MODULE, NUMBER_SETS, getSet, sanitizeEnabledSets } from './sets';
+import { NUMBERS_MODULE, NUMBER_SETS, getSet, numberConcepts, sanitizeEnabledSets } from './sets';
 
 export type { Phase } from '#lib/practice/practice.svelte.ts';
 
@@ -9,6 +9,7 @@ const subject: Subject = {
 	module: NUMBERS_MODULE,
 	sets: NUMBER_SETS,
 	sanitizeSets: sanitizeEnabledSets,
+	concepts: numberConcepts,
 	judge(itemId, text, spoken) {
 		const value = spoken ? parseSpoken(text) : parseNumber(text);
 		// Typed text is always an attempt; speech without a number is noise.

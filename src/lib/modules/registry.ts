@@ -17,6 +17,16 @@ export const INPUT_MODES: Record<InputMode, { label: string; classes: string }> 
 	'voice-required': { label: 'Microphone required', classes: 'preset-filled-secondary-500' }
 };
 
+/** The skill a module mainly trains; the landing page is laid out by it. */
+export type ModuleGroup = 'speaking' | 'listening' | 'words' | 'situations';
+
+export const MODULE_GROUPS: { id: ModuleGroup; title: string; german: string }[] = [
+	{ id: 'speaking', title: 'Say it', german: 'Sprechen' },
+	{ id: 'listening', title: 'Listen', german: 'Hören' },
+	{ id: 'words', title: 'Words and grammar', german: 'Wörter und Grammatik' },
+	{ id: 'situations', title: 'Situations', german: 'Situationen' }
+];
+
 /** The learning modules shown on the landing page. Add new modules here. */
 export interface LearningModule {
 	id: string;
@@ -28,6 +38,7 @@ export interface LearningModule {
 	/** Banner at the top of the card, 21:9. */
 	image: string;
 	input: InputMode;
+	group: ModuleGroup;
 }
 
 export const MODULES: LearningModule[] = [
@@ -38,7 +49,8 @@ export const MODULES: LearningModule[] = [
 		description: 'See a number, say it in German. The ones you hesitate on come back sooner.',
 		href: '/numbers',
 		image: numbersBanner,
-		input: 'voice-or-typing'
+		input: 'voice-or-typing',
+		group: 'speaking'
 	},
 	{
 		id: 'time',
@@ -47,7 +59,8 @@ export const MODULES: LearningModule[] = [
 		description: 'Read a clock and say the time in German, any way Germans say it.',
 		href: '/time',
 		image: timeBanner,
-		input: 'voice-or-typing'
+		input: 'voice-or-typing',
+		group: 'speaking'
 	},
 	{
 		id: 'articles',
@@ -56,7 +69,8 @@ export const MODULES: LearningModule[] = [
 		description: 'See a noun, pick its article. Endings that give the gender away are pointed out.',
 		href: '/articles',
 		image: articlesBanner,
-		input: 'tap-or-voice'
+		input: 'tap-or-voice',
+		group: 'words'
 	},
 	{
 		id: 'subway',
@@ -65,6 +79,7 @@ export const MODULES: LearningModule[] = [
 		description: 'Order a sandwich in German, from "Welches Brot?" to "Mit Karte, bitte."',
 		href: '/subway',
 		image: subwayBanner,
-		input: 'voice-or-typing'
+		input: 'voice-or-typing',
+		group: 'situations'
 	}
 ];

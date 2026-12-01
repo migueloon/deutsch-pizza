@@ -2,7 +2,7 @@ import { matchesTime, parseTime, timeFromId, toGermanTime } from '#lib/german/ti
 import { Practice, type Subject } from '#lib/practice/practice.svelte.ts';
 import { SRS } from '#lib/srs/config.ts';
 import type { ProgressStore } from '#lib/storage/progress-store.ts';
-import { TIME_MODULE, TIME_SETS, sanitizeEnabledSets } from './sets';
+import { TIME_MODULE, TIME_SETS, sanitizeEnabledSets, timeConcepts } from './sets';
 
 export type ClockFace = 'analog' | 'digital';
 const FACES: ClockFace[] = ['analog', 'digital'];
@@ -11,6 +11,7 @@ const subject: Subject = {
 	module: TIME_MODULE,
 	sets: TIME_SETS,
 	sanitizeSets: sanitizeEnabledSets,
+	concepts: timeConcepts,
 	judge(itemId, text, spoken) {
 		// Typed answers must be in words; the recogniser writes digits by itself.
 		const understood = parseTime(text, { digits: spoken });

@@ -2,7 +2,14 @@ import { normalize } from '#lib/german/numbers.ts';
 import { Practice, type Subject, type Verdict } from '#lib/practice/practice.svelte.ts';
 import type { ProgressStore } from '#lib/storage/progress-store.ts';
 import { ARTICLES, type Article } from './rules.ts';
-import { ARTICLES_MODULE, ARTICLE_SETS, NOUNS, sanitizeEnabledSets, type Noun } from './sets.ts';
+import {
+	ARTICLES_MODULE,
+	ARTICLE_SETS,
+	NOUNS,
+	nounConcepts,
+	sanitizeEnabledSets,
+	type Noun
+} from './sets.ts';
 
 /** The article an answer names, or null. Spoken answers must be "der Tisch", or just "der". */
 export function articleIn(text: string, noun: Noun, spoken: boolean): Article | null {
@@ -21,6 +28,7 @@ const subject: Subject = {
 	module: ARTICLES_MODULE,
 	sets: ARTICLE_SETS,
 	sanitizeSets: sanitizeEnabledSets,
+	concepts: nounConcepts,
 	judge(itemId, text, spoken): Verdict {
 		const noun = NOUNS.get(itemId);
 		if (!noun) return 'noise';

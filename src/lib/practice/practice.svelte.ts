@@ -1,3 +1,5 @@
+import { familiarityFrom, nudgeOthers } from '#lib/knowledge/knowledge.ts';
+import { MODULE_CONCEPTS } from '#lib/modules/subjects.ts';
 import { SRS } from '#lib/srs/config.ts';
 import {
 	Session,
@@ -9,6 +11,8 @@ import {
 } from '#lib/srs/scheduler.ts';
 import type { AnswerMode, Attempt, CardState, Grade } from '#lib/srs/types.ts';
 import type { ProgressStore } from '#lib/storage/progress-store.ts';
+import { isMastered, setMastery } from './mastery.ts';
+import { SessionRecorder, backfillTime } from './recorder.ts';
 
 /**
  * question: waiting for the first answer
@@ -55,6 +59,8 @@ export interface Subject {
 	settleMs?: number;
 	/** Module-specific switches and their defaults. */
 	options?: Record<string, boolean>;
+	/** The concepts an item is about, shared with other modules: "number:17". */
+	concepts?(itemId: string): string[];
 	/** Whether the microphone is on before the learner chooses. Defaults to on. */
 	micDefault?: boolean;
 }
@@ -111,6 +117,12 @@ export class Practice {
 	private advanceTimer: ReturnType<typeof setTimeout> | null = null;
 	private settleTimer: ReturnType<typeof setTimeout> | null = null;
 	private candidateAt: number | null = null;
+	private readonly recorder: SessionRecorder;
+	/** Active time on the current item not yet added to its card. */
+	private itemMs = 0;
+	private members = new Map<string, Set<string>>();
+	/** How familiar unseen items are from other modules; they are introduced in that order. */
+	private familiarity: ((itemId: string) => number) | undefined;
 
 	/** Called when a spoken answer was used, so the recogniser can drop the rest of that utterance. */
 	onvoiceused: (() => void) | null = null;
@@ -120,6 +132,7 @@ export class Practice {
 	constructor(store: ProgressStore, subject: Subject) {
 		this.store = store;
 		this.subject = subject;
+		this.recorder = new SessionRecorder(store, subject.module);
 		this.enabledSets = subject.sanitizeSets(undefined);
 		this.options = { ...subject.options };
 		this.micEnabled = subject.micDefault ?? true;
@@ -127,11 +140,19 @@ export class Practice {
 
 	async load(): Promise<void> {
 		const { module } = this.subject;
-		const [states, settings] = await Promise.all([
-			this.store.getCardStates(module),
-			this.store.getSettings(module)
+		await backfillTime(this.store, module);
+		const [all, settings] = await Promise.all([
+			this.store.getAllCardStates(),
+			this.store.getSettings(module),
+			this.recorder.load()
 		]);
+		const states = all.filter((state) => state.module === module);
 		this.states = new Map(states.map((state) => [state.itemId, state]));
+		this.familiarity = familiarityFrom(
+			all.filter((state) => state.module !== module),
+			MODULE_CONCEPTS,
+			this.subject.concepts
+		);
 		this.enabledSets = this.subject.sanitizeSets(settings?.enabledSets);
 		this.micEnabled = settings?.micEnabled ?? this.subject.micDefault ?? true;
 		this.soundEnabled = settings?.soundEnabled ?? true;
@@ -141,10 +162,13 @@ export class Practice {
 			if (typeof saved === 'boolean') this.options[key] = saved;
 		}
 		this.startSession();
+		this.recorder.start();
 		this.loaded = true;
 	}
 
 	destroy(): void {
+		this.keepItemTime();
+		this.recorder.stop();
 		this.clearTimers();
 		this.onvoiceused = null;
 		this.onfeedback = null;
@@ -236,6 +260,8 @@ export class Practice {
 	pause(): void {
 		if (this.paused || this.item === null) return;
 		this.clearTimers();
+		this.keepItemTime();
+		this.recorder.stop();
 		this.paused = true;
 	}
 
@@ -243,6 +269,7 @@ export class Practice {
 	resume(): void {
 		if (!this.paused) return;
 		this.paused = false;
+		this.recorder.start();
 		this.next();
 	}
 
@@ -262,6 +289,7 @@ export class Practice {
 	/** Moves to the next item. */
 	next(): void {
 		this.clearTimers();
+		this.keepItemTime();
 		// Answered or revealed items are remembered; skipped ones are not.
 		if (this.graded && this.item !== null) this.previous = this.item;
 		this.held = false;
@@ -290,7 +318,7 @@ export class Practice {
 		const groups = this.enabledSets.map(
 			(id) => this.subject.sets.find((set) => set.id === id)?.items() ?? []
 		);
-		this.session = new Session(groups, this.states);
+		this.session = new Session(groups, this.states, Math.random, this.familiarity);
 		this.graded = false;
 		this.previous = null;
 		this.next();
@@ -336,7 +364,15 @@ export class Practice {
 		const thinkMs = thinkTime(responseMs, mode, this.subject.answerLength(itemId));
 		const grade = gradeAnswer(correct, thinkMs, this.subject.thresholds);
 		const previous = this.states.get(itemId) ?? newCardState(module, itemId, now);
-		const updated = applyGrade(previous, grade, thinkMs, now);
+		this.itemMs += this.recorder.lap();
+		const timed = { ...previous, activeMs: (previous.activeMs ?? 0) + this.itemMs };
+		this.itemMs = 0;
+		const updated = applyGrade(timed, grade, thinkMs, now);
+		if (!updated.masteredAt && isMastered(updated)) {
+			updated.masteredAt = now.toISOString();
+			updated.activeMsAtMastery = updated.activeMs ?? 0;
+			updated.seenAtMastery = updated.seen;
+		}
 
 		this.states.set(itemId, updated);
 		this.session?.answer(itemId, grade, updated.strength);
@@ -358,6 +394,35 @@ export class Practice {
 		};
 		void this.store.putCardState(updated);
 		void this.store.addAttempt(attempt);
+		this.recorder.answer(correct);
+		this.recordMasteredSets(itemId);
+		// A miss here says something about the same concept in the other modules.
+		if (!correct) void nudgeOthers(this.store, MODULE_CONCEPTS, module, itemId, now);
+	}
+
+	/** Adds the active time since the last reading to the current item, and to its card if it has one. */
+	private keepItemTime(): void {
+		this.itemMs += this.recorder.lap();
+		const state = this.item === null ? undefined : this.states.get(this.item);
+		if (!state || this.itemMs === 0) return;
+		const updated = { ...state, activeMs: (state.activeMs ?? 0) + this.itemMs };
+		this.itemMs = 0;
+		this.states.set(state.itemId, updated);
+		void this.store.putCardState(updated);
+	}
+
+	/** Records, the first time it happens, that a set holding this item is mastered. */
+	private recordMasteredSets(itemId: string): void {
+		for (const set of this.subject.sets) {
+			if (this.recorder.hasReached('set_mastered', set.id)) continue;
+			let members = this.members.get(set.id);
+			if (!members) this.members.set(set.id, (members = new Set(set.items())));
+			if (!members.has(itemId)) continue;
+			const progress = setMastery(members, this.states.values());
+			if (progress.done) {
+				this.recorder.reach('set_mastered', set.id, progress.activeMs, progress.answers);
+			}
+		}
 	}
 
 	private async saveSettings(): Promise<void> {

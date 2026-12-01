@@ -2,6 +2,9 @@ import type { PracticeSet } from '#lib/practice/practice.svelte.ts';
 
 export const NUMBERS_MODULE = 'numbers';
 
+/** A number is its own concept, shared with every module that uses numbers. */
+export const numberConcepts = (itemId: string): string[] => [`number:${itemId}`];
+
 export interface NumberSet extends PracticeSet {
 	contains(n: number): boolean;
 	numbers(): number[];

@@ -1,4 +1,5 @@
 import type { Attempt } from '#lib/srs/types.ts';
+import { SessionRecorder } from '#lib/practice/recorder.ts';
 import type { ProgressStore } from '#lib/storage/progress-store.ts';
 import { randomTicket, scoreRound, type Field, type Order, type ScoreLine, type Ticket } from './order';
 import { CURVEBALLS, STEPS, nextStep, progress, type Curveball, type Round, type StepId } from './script';
@@ -69,13 +70,16 @@ export class SubwaySimulator {
 	/** How each field was answered, for the saved attempts. */
 	private answered = new Map<Field, { mode: 'voice' | 'typed'; ms: number }>();
 
+	private readonly recorder: SessionRecorder;
+
 	constructor(store: ProgressStore, random: Random = Math.random) {
 		this.store = store;
 		this.random = random;
+		this.recorder = new SessionRecorder(store, SUBWAY_MODULE);
 	}
 
 	async load(): Promise<void> {
-		const settings = await this.store.getSettings(SUBWAY_MODULE);
+		const [settings] = await Promise.all([this.store.getSettings(SUBWAY_MODULE), this.recorder.load()]);
 		this.micEnabled = settings?.micEnabled ?? true;
 		this.soundEnabled = settings?.soundEnabled ?? true;
 		for (const key of Object.keys(DEFAULT_OPTIONS) as SubwayOption[]) {
@@ -122,12 +126,14 @@ export class SubwaySimulator {
 			}
 		}
 		this.round = { curveballs, done: new Set(), wording: {} };
+		this.recorder.start();
 		this.phase = 'running';
 		this.advance('');
 	}
 
 	/** Stops the round without a result. */
 	abandon(): void {
+		this.recorder.stop();
 		this.phase = 'idle';
 		this.step = null;
 	}
@@ -139,6 +145,8 @@ export class SubwaySimulator {
 	answer(text: string, mode: 'voice' | 'typed' = 'typed'): boolean {
 		const said = text.trim();
 		if (this.phase !== 'running' || this.step === null || said === '') return false;
+		// Each answer closes a stretch of active time; a long silence counts as being away.
+		this.recorder.lap();
 		this.lines.push({ who: 'you', text: said });
 		const step = STEPS[this.step];
 
@@ -226,6 +234,9 @@ export class SubwaySimulator {
 		this.phase = 'done';
 		this.progress = 1;
 		if (this.ticket === null) {
+			// A free order is not scored, but it is practice: one round, counted as done.
+			this.recorder.answer(true);
+			this.recorder.stop();
 			this.onfinish?.(null);
 			return;
 		}
@@ -250,6 +261,11 @@ export class SubwaySimulator {
 		};
 		for (const line of result) void this.store.addAttempt(attempt(line.field, line.ok, line.got, line.field));
 		void this.store.addAttempt(attempt('round', perfect, `${this.misunderstood} not understood, ${this.helpUsed} help`));
+		this.recorder.answer(perfect);
+		if (perfect) {
+			this.recorder.reach('first_perfect_round', '', this.recorder.moduleActiveMs, this.recorder.rounds);
+		}
+		this.recorder.stop();
 		this.onfinish?.(perfect);
 	}
 

@@ -37,7 +37,12 @@ export function newCardState(module: string, itemId: string, now: Date): CardSta
 		correct: 0,
 		wrong: 0,
 		lastSeenAt: null,
-		updatedAt: now.toISOString()
+		updatedAt: now.toISOString(),
+		activeMs: 0,
+		masteredAt: null,
+		activeMsAtMastery: null,
+		seenAtMastery: null,
+		nudgedAt: null
 	};
 }
 
@@ -101,7 +106,12 @@ export class Session {
 	constructor(
 		groups: string[][],
 		states: ReadonlyMap<string, CardState>,
-		random: Random = Math.random
+		random: Random = Math.random,
+		/**
+		 * How familiar an unseen item already is from elsewhere, higher = more.
+		 * Familiar items are introduced first; equal ones in random order.
+		 */
+		familiarity?: (itemId: string) => number
 	) {
 		this.random = random;
 		const placed = new Set<string>();
@@ -119,7 +129,14 @@ export class Session {
 					unseen.push(id);
 				}
 			}
-			if (unseen.length > 0) this.pools.push(shuffle(unseen, random));
+			if (unseen.length === 0) continue;
+			const pool = shuffle(unseen, random);
+			// Items are taken from the end of the pool, so the most familiar go last.
+			if (familiarity) {
+				const known = new Map(pool.map((id) => [id, familiarity(id)]));
+				pool.sort((a, b) => known.get(a)! - known.get(b)!);
+			}
+			this.pools.push(pool);
 		}
 	}
 

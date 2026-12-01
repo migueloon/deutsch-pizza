@@ -1,5 +1,6 @@
 import { SRS } from '#lib/srs/config.ts';
-import type { CardState } from '#lib/srs/types.ts';
+import type { CardState, PracticeSession } from '#lib/srs/types.ts';
+import { setMastery, type SetMastery } from './mastery.ts';
 import type { PracticeSet } from './practice.svelte.ts';
 
 export interface Totals {
@@ -16,6 +17,7 @@ export interface SetStats extends Totals {
 	id: string;
 	label: string;
 	size: number;
+	mastery: SetMastery;
 }
 
 export function totals(states: CardState[]): Totals {
@@ -42,6 +44,7 @@ export function perSet(states: CardState[], sets: PracticeSet[]): SetStats[] {
 			id: set.id,
 			label: set.label,
 			size: members.size,
+			mastery: setMastery(members, states),
 			...totals(states.filter((s) => members.has(s.itemId)))
 		};
 	});
@@ -65,6 +68,28 @@ export function needsPractice(states: CardState[], limit = 10): CardState[] {
 		.filter((s) => s.seen > 0 && s.strength < SRS.maxStrength)
 		.sort((a, b) => weakness(b) - weakness(a))
 		.slice(0, limit);
+}
+
+/** Active time over a list of sessions, and whether part of it is an estimate. */
+export function timePractised(sessions: PracticeSession[]): { activeMs: number; estimated: boolean } {
+	return {
+		activeMs: sessions.reduce((sum, session) => sum + session.activeMs, 0),
+		estimated: sessions.some((session) => session.estimated)
+	};
+}
+
+/** "45 s", "12 min", "1 h 05 min". */
+export function formatDuration(ms: number): string {
+	const seconds = Math.round(ms / 1000);
+	if (seconds < 60) return `${seconds} s`;
+	const minutes = Math.round(seconds / 60);
+	if (minutes < 60) return `${minutes} min`;
+	return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+}
+
+/** "3 Dec 2026". */
+export function formatDate(iso: string): string {
+	return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatSeconds(ms: number | null): string {

@@ -19,6 +19,9 @@
 		<AppBar.Headline>
 			<a href="/" class="h4">Deutsch Pizza</a>
 		</AppBar.Headline>
+		<AppBar.Trail>
+			<a href="/stats" class="btn btn-sm preset-tonal">Stats</a>
+		</AppBar.Trail>
 	</AppBar.Toolbar>
 </AppBar>
 

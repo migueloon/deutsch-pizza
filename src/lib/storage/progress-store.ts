@@ -1,4 +1,10 @@
-import type { Attempt, CardState, ModuleSettings } from '#lib/srs/types.ts';
+import type {
+	Attempt,
+	CardState,
+	Milestone,
+	ModuleSettings,
+	PracticeSession
+} from '#lib/srs/types.ts';
 
 /**
  * Where learning progress is kept. Methods are async so a server-backed
@@ -6,12 +12,20 @@ import type { Attempt, CardState, ModuleSettings } from '#lib/srs/types.ts';
  */
 export interface ProgressStore {
 	getCardStates(module: string): Promise<CardState[]>;
+	/** Card states of every module, for what one module can learn from another. */
+	getAllCardStates(): Promise<CardState[]>;
 	putCardState(state: CardState): Promise<void>;
 	getAttempts(module: string): Promise<Attempt[]>;
 	addAttempt(attempt: Attempt): Promise<void>;
 	getSettings(module: string): Promise<ModuleSettings | null>;
 	putSettings(settings: ModuleSettings): Promise<void>;
-	/** Deletes card states and attempts of a module. Settings are kept. */
+	/** Sessions of one module, or of all. */
+	getSessions(module?: string): Promise<PracticeSession[]>;
+	/** Adds a session, or replaces the one with the same id. */
+	putSession(session: PracticeSession): Promise<void>;
+	getMilestones(module?: string): Promise<Milestone[]>;
+	addMilestone(milestone: Milestone): Promise<void>;
+	/** Deletes card states, attempts, sessions and milestones of a module. Settings are kept. */
 	resetProgress(module: string): Promise<void>;
 }
 
@@ -26,6 +40,8 @@ export class LocalStorageProgressStore implements ProgressStore {
 	private cardStates: CardState[] | null = null;
 	private attempts: Attempt[] | null = null;
 	private settings: ModuleSettings[] | null = null;
+	private sessions: PracticeSession[] | null = null;
+	private milestones: Milestone[] | null = null;
 
 	private readonly storage: KeyValueStorage;
 
@@ -55,6 +71,11 @@ export class LocalStorageProgressStore implements ProgressStore {
 	async getCardStates(module: string): Promise<CardState[]> {
 		this.cardStates ??= this.read<CardState>('card_state');
 		return this.cardStates.filter((row) => row.module === module);
+	}
+
+	async getAllCardStates(): Promise<CardState[]> {
+		this.cardStates ??= this.read<CardState>('card_state');
+		return [...this.cardStates];
 	}
 
 	async putCardState(state: CardState): Promise<void> {
@@ -94,7 +115,35 @@ export class LocalStorageProgressStore implements ProgressStore {
 		this.write('settings', this.settings);
 	}
 
+	async getSessions(module?: string): Promise<PracticeSession[]> {
+		this.sessions ??= this.read<PracticeSession>('practice_session');
+		return this.sessions.filter((row) => module === undefined || row.module === module);
+	}
+
+	async putSession(session: PracticeSession): Promise<void> {
+		this.sessions ??= this.read<PracticeSession>('practice_session');
+		const index = this.sessions.findIndex((row) => row.id === session.id);
+		if (index === -1) this.sessions.push(session);
+		else this.sessions[index] = session;
+		this.write('practice_session', this.sessions);
+	}
+
+	async getMilestones(module?: string): Promise<Milestone[]> {
+		this.milestones ??= this.read<Milestone>('milestone');
+		return this.milestones.filter((row) => module === undefined || row.module === module);
+	}
+
+	async addMilestone(milestone: Milestone): Promise<void> {
+		this.milestones ??= this.read<Milestone>('milestone');
+		this.milestones.push(milestone);
+		this.write('milestone', this.milestones);
+	}
+
 	async resetProgress(module: string): Promise<void> {
+		this.sessions = this.read<PracticeSession>('practice_session').filter((row) => row.module !== module);
+		this.milestones = this.read<Milestone>('milestone').filter((row) => row.module !== module);
+		this.write('practice_session', this.sessions);
+		this.write('milestone', this.milestones);
 		this.cardStates = this.read<CardState>('card_state').filter((row) => row.module !== module);
 		this.attempts = this.read<Attempt>('attempt').filter((row) => row.module !== module);
 		this.write('card_state', this.cardStates);

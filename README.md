@@ -81,9 +81,35 @@ A role-play of ordering a sandwich at a German Subway. An employee asks the ques
 
 The menu (names, accepted spoken forms, prices) is in `src/lib/modules/subway/menu.ts` and the conversation in `src/lib/modules/subway/script.ts`. Menus differ between stores, so edit them to match yours.
 
+## Across modules
+
+### Time and mastery — `/stats`
+
+- **Time practised** is recorded per sitting and per item. It counts only while you practise: pauses are left out, and a stretch without an answer counts for at most 30 seconds. Practice done before this existed is estimated once from the answer log and marked as an estimate; those figures run low.
+- **Mastered.** An item is mastered at strength 5 of 8, the "Fast" level of the stats pages. A set is mastered when 90% of its items are; sets of more than 60 items are judged on the items practised, with at least 60 practised. The first time a set is mastered is kept, with the active time and number of answers it took. For Subway the milestone is the first perfect order.
+- **Where to see it.** Each module's stats page shows time practised, and time spent and mastery per set. `/stats` (the Stats button in the top bar) shows all modules together, everything mastered so far, and the weak spots across modules.
+
+The rule is `MASTERY` in `src/lib/srs/config.ts`.
+
+### Shared knowledge
+
+Every item is tagged with the concepts it is about (`number:17`, `noun:Tisch`, `time:quarter`). The tags are computed from the item ids, not stored. They are used three ways:
+
+- **Seeding.** A module introduces first the new items whose concepts you already know from other modules.
+- **Nudging.** A miss lowers the strength of the same concept's cards in other modules by one, at most once a day per card, and only for items about a single concept. Correct answers never carry over: saying a number and hearing it are different skills.
+- **Weak spots** on `/stats`.
+
+The logic is in `src/lib/knowledge/knowledge.ts`; each module's tags are listed in `src/lib/modules/subjects.ts`.
+
+### Content review — `/review`
+
+The German in the app is written by hand. `/review` (linked from `/stats`) lists every entry of every module with filters and search. Mark an entry OK, or flag it and write what it should be; a play button reads it aloud. Keys: arrows to move, Space to hear, `O` OK, `F` flag, `U` undo. Marks stay in the browser, and an entry that is edited later counts as unreviewed again. *Download* gives `content-review.json` with the flagged entries, to be applied to the source files by hand, since the app has no server to write them.
+
+A module makes its content reviewable by adding it to `reviewables()` in `src/lib/content/review.ts`.
+
 ## Data
 
-Progress is stored in the browser's `localStorage` only; nothing is sent to a server. Records are flat rows (`card_state`, `attempt`, `settings`) behind the `ProgressStore` interface in `src/lib/storage/progress-store.ts`, so a server-backed store can be added later without changing the modules.
+Progress is stored in the browser's `localStorage` only; nothing is sent to a server. Records are flat rows (`card_state`, `attempt`, `settings`, `practice_session`, `milestone`) behind the `ProgressStore` interface in `src/lib/storage/progress-store.ts`, so a server-backed store can be added later without changing the modules.
 
 ## Development
 
@@ -103,7 +129,9 @@ Stack: SvelteKit 3, Svelte 5, Tailwind CSS 4 and [Skeleton](https://www.skeleton
 
 ```
 src/lib/german/      German language logic (numbers, times, alphabet)
-src/lib/practice/    the practice engine shared by all modules, and stats figures
+src/lib/practice/    the practice engine shared by all modules, time and mastery, stats figures
+src/lib/knowledge/   what one module learns from another
+src/lib/content/     the list of hand-written content for the review page
 src/lib/srs/         speed-based repetition: grading, scheduling, record types
 src/lib/storage/     progress storage
 src/lib/speech/      speech recognition and microphone permission
@@ -117,5 +145,6 @@ src/routes/          pages
 
 1. Describe the material as a `Subject` (`src/lib/practice/practice.svelte.ts`): its sets, how an answer is judged, and how long the expected answer is. Put it in `src/lib/modules/<name>/` with a small class extending `Practice`.
 2. Add `src/routes/<name>/+page.svelte` using `PracticeView` (supply the question and the written-out answer) and `stats/+page.svelte` using `StatsView`.
-3. Register it in `src/lib/modules/registry.ts` so it appears on the landing page, with a banner and its input mode.
-4. Document it in the **Modules** section above.
+3. Register it in `src/lib/modules/registry.ts` so it appears on the landing page, with a banner, its input mode and its group.
+4. Add it to `src/lib/modules/subjects.ts` (its sets and concept tags) and its content to `src/lib/content/review.ts`.
+5. Document it in the **Modules** section above.
