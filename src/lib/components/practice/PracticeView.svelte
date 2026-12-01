@@ -12,6 +12,7 @@
 	import type { Practice } from '#lib/practice/practice.svelte.ts';
 	import { formatPercent } from '#lib/practice/stats.ts';
 	import { SpeechListener } from '#lib/speech/recognizer.svelte.ts';
+	import { GOOGLE_CHOICE, Speaker } from '#lib/speech/speaker.svelte.ts';
 	import type { Grade } from '#lib/srs/types.ts';
 	import SetToggles from './SetToggles.svelte';
 
@@ -28,16 +29,26 @@
 		prompt: Snippet;
 		/** The answer written out, shown once it is given or revealed. */
 		answer: Snippet;
+		/** The answer as German text to read aloud. Adds a "Hear it" button. */
+		spoken?: string;
 		/** Module-specific settings, shown above the sets. */
 		settings?: Snippet;
 		/** Reference material for the learner: below the card, or in its own column on wide screens. */
 		reference?: Snippet;
 	}
 
-	let { practice, title, german, statsHref, noun, setsHeading, prompt, answer, settings, reference }: Props =
+	let { practice, title, german, statsHref, noun, setsHeading, prompt, answer, spoken, settings, reference }: Props =
 		$props();
 
 	const listener = new SpeechListener();
+	// Chrome's Google voice where there is one, otherwise the device's German voice.
+	const speaker = new Speaker({ voice: GOOGLE_CHOICE });
+
+	// Add ?miclog to the address to see what the recogniser is doing.
+	const showMicLog = new URLSearchParams(location.search).has('miclog');
+	const micLogText = $derived(
+		listener.log.map((entry) => `${entry.time}  ${entry.event.padEnd(11)} ${entry.detail}`).join('\n')
+	);
 
 	let typed = $state('');
 	let input = $state<HTMLInputElement>();
@@ -51,13 +62,15 @@
 
 	onMount(() => {
 		listener.onspeech = (alternatives, isFinal) => practice.handleSpeech(alternatives, isFinal);
-		practice.onvoiceused = () => listener.consume();
+		// Every answer gets a recognition session of its own.
+		practice.onvoiceused = () => listener.renew();
 		practice.onfeedback = (grade) => {
 			if (practice.soundEnabled) playFeedback(grade);
 		};
 		void practice.load().then(() => listener.init(practice.micEnabled));
 		return () => {
 			listener.destroy();
+			speaker.destroy();
 			practice.destroy();
 		};
 	});
@@ -67,6 +80,26 @@
 		void practice.item;
 		typed = '';
 	});
+
+	// The microphone must not hear the app's own voice: it would count as an answer.
+	$effect(() => {
+		if (speaker.speaking) listener.suspend();
+		else listener.resume();
+	});
+
+	// The voice stops with the item it belongs to.
+	$effect(() => {
+		void practice.item;
+		void practice.paused;
+		speaker.cancel();
+	});
+
+	/** Reads the answer aloud. Asking before answering shows the answer too, and counts as a miss. */
+	function hear() {
+		if (!spoken) return;
+		practice.reveal();
+		speaker.speak(spoken);
+	}
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -240,6 +273,17 @@
 							Show answer
 						</button>
 					{/if}
+					{#if spoken && speaker.supported}
+						<button
+							type="button"
+							class="btn preset-tonal"
+							title="Hear how it is said. Before you answer, this also shows the answer."
+							disabled={practice.phase === 'correct'}
+							onclick={hear}
+						>
+							<span aria-hidden="true">🔊</span> Hear it
+						</button>
+					{/if}
 					<button type="button" class="btn preset-tonal" title="Pause (Esc)" onclick={pause}>
 						Pause
 					</button>
@@ -254,6 +298,20 @@
 					{formatPercent(practice.sessionCorrect / practice.sessionAnswers)} correct
 				{/if}
 			</p>
+		{/if}
+
+		{#if showMicLog}
+			<details class="card border-surface-200-800 border p-4 text-sm" open>
+				<summary class="cursor-pointer font-bold">Microphone log ({listener.status})</summary>
+				<button
+					type="button"
+					class="btn btn-sm preset-tonal my-2"
+					onclick={() => navigator.clipboard.writeText(micLogText)}
+				>
+					Copy
+				</button>
+				<pre class="max-h-80 overflow-auto text-xs">{micLogText}</pre>
+			</details>
 		{/if}
 
 		{#if practice.loaded && reference}

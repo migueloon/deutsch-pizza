@@ -13,6 +13,7 @@
 	statsHref="/numbers/stats"
 	noun="number"
 	setsHeading="Number sets"
+	spoken={practice.word}
 >
 	{#snippet prompt()}
 		<p class="font-mono text-7xl font-bold tabular-nums sm:text-9xl">{practice.current}</p>

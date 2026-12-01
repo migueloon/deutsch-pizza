@@ -41,6 +41,11 @@ interface Recognition {
 	onresult: ((event: RecognitionEvent) => void) | null;
 	onerror: ((event: { error: string }) => void) | null;
 	onend: (() => void) | null;
+	onstart: (() => void) | null;
+	onaudiostart: (() => void) | null;
+	onaudioend: (() => void) | null;
+	onspeechstart: (() => void) | null;
+	onspeechend: (() => void) | null;
 	start(): void;
 	abort(): void;
 }
@@ -55,11 +60,30 @@ function getRecognitionConstructor(): RecognitionConstructor | null {
 	return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+/** How long to wait before hearing again after an answer, so its tail is not heard as the next one. */
+const RENEW_DELAY_MS = 300;
+/**
+ * A healthy session reports something at least every 15 seconds (Chrome ends
+ * it after 8 s without speech, or 15 s of silence after speech). Longer than
+ * this without any event means it has stalled.
+ */
+const STALL_AFTER_MS = 20_000;
+const LOG_SIZE = 60;
+
+export interface LogEntry {
+	/** Clock time, hh:mm:ss.mmm. */
+	time: string;
+	event: string;
+	detail: string;
+}
+
 export class SpeechListener {
 	status = $state<MicStatus>('unknown');
 	/** The most recent phrase heard, for display. */
 	heard = $state('');
 	error = $state('');
+	/** The latest recogniser events, newest last, for finding out why hearing stopped. */
+	log = $state.raw<LogEntry[]>([]);
 
 	onspeech: SpeechHandler | null = null;
 	/** How many guesses the recogniser returns per utterance. Set before listening starts. */
@@ -76,6 +100,8 @@ export class SpeechListener {
 	private permission: PermissionStatus | null = null;
 	/** Hearing is paused for a moment although the microphone is switched on. */
 	private suspended = false;
+	private lastEventAt = 0;
+	private watchdog: ReturnType<typeof setInterval> | null = null;
 
 	/**
 	 * Finds out whether speech can be used and starts listening if it is
@@ -126,7 +152,23 @@ export class SpeechListener {
 		this.error = '';
 		this.failures = 0;
 		this.status = 'listening';
+		this.drop();
 		this.run(Ctor);
+		this.watchdog ??= setInterval(() => this.checkStall(), 5000);
+	}
+
+	/**
+	 * Ends the current recognition session and begins a new one after a short
+	 * pause. Called after each answer: the rest of that utterance is discarded,
+	 * and the next answer gets a session of its own, which is what keeps Chrome's
+	 * recogniser responsive over a long practice.
+	 */
+	renew(delayMs = RENEW_DELAY_MS): void {
+		const Ctor = getRecognitionConstructor();
+		if (!Ctor || !this.wanted || this.suspended) return;
+		this.record('renew');
+		this.drop();
+		this.restartTimer = setTimeout(() => this.run(Ctor), delayMs);
 	}
 
 	/**
@@ -170,14 +212,40 @@ export class SpeechListener {
 
 	private halt(): void {
 		this.wanted = false;
+		if (this.watchdog) clearInterval(this.watchdog);
+		this.watchdog = null;
+		this.drop();
+	}
+
+	/** Ends the current session, if any, without deciding whether to listen again. */
+	private drop(): void {
 		if (this.restartTimer) clearTimeout(this.restartTimer);
 		this.restartTimer = null;
 		const recognition = this.recognition;
 		this.recognition = null;
 		if (recognition) {
 			recognition.onresult = recognition.onerror = recognition.onend = null;
+			recognition.onstart = recognition.onaudiostart = recognition.onaudioend = null;
+			recognition.onspeechstart = recognition.onspeechend = null;
 			recognition.abort();
 		}
+	}
+
+	/** Starts over when the session has gone quiet without ending, which `onend` cannot catch. */
+	private checkStall(): void {
+		const Ctor = getRecognitionConstructor();
+		if (!Ctor || !this.wanted || !this.recognition) return;
+		if (Date.now() - this.lastEventAt < STALL_AFTER_MS) return;
+		this.record('stalled', 'no events for 20 s; starting a new session');
+		this.drop();
+		this.run(Ctor);
+	}
+
+	private record(event: string, detail = ''): void {
+		this.lastEventAt = Date.now();
+		const now = new Date();
+		const time = `${now.toTimeString().slice(0, 8)}.${String(now.getMilliseconds()).padStart(3, '0')}`;
+		this.log = [...this.log.slice(-(LOG_SIZE - 1)), { time, event, detail }];
 	}
 
 	private fail(message: string): void {
@@ -207,11 +275,21 @@ export class SpeechListener {
 		this.consumedIndex = -1;
 		this.latestIndex = -1;
 
+		recognition.onstart = () => this.record('start');
+		recognition.onaudiostart = () => this.record('audiostart');
+		recognition.onaudioend = () => this.record('audioend');
+		recognition.onspeechstart = () => this.record('speechstart');
+		recognition.onspeechend = () => this.record('speechend');
+
 		recognition.onresult = (event) => {
 			for (let i = event.resultIndex; i < event.results.length; i++) {
 				this.latestIndex = Math.max(this.latestIndex, i);
-				if (i <= this.consumedIndex) continue;
 				const result = event.results[i];
+				this.record(
+					result.isFinal ? 'final' : 'interim',
+					`#${i}${i <= this.consumedIndex ? ' (ignored: already used)' : ''} ${result[0]?.transcript.trim() ?? ''}`
+				);
+				if (i <= this.consumedIndex) continue;
 				const alternatives: string[] = [];
 				for (let a = 0; a < result.length; a++) {
 					const text = result[a].transcript.trim();
@@ -224,6 +302,7 @@ export class SpeechListener {
 		};
 
 		recognition.onerror = (event) => {
+			this.record('error', event.error);
 			switch (event.error) {
 				case 'not-allowed':
 				case 'service-not-allowed':
@@ -248,6 +327,7 @@ export class SpeechListener {
 		// The recogniser ends after a stretch of silence; keep it going.
 		recognition.onend = () => {
 			if (!this.wanted || this.recognition !== recognition) return;
+			this.record('end');
 			// Ending after a quiet stretch is normal; ending straight away is a failure.
 			this.failures = Date.now() - startedAt < 1000 ? this.failures + 1 : 0;
 			if (this.failures > 8) {
@@ -259,6 +339,7 @@ export class SpeechListener {
 
 		this.recognition = recognition;
 		const startedAt = Date.now();
+		this.record('begin');
 		try {
 			recognition.start();
 		} catch {

@@ -62,15 +62,24 @@ export class Speaker {
 	private clips = new Map<string, string>();
 	/** Counts requests, so a superseded one does not play or clear the state. */
 	private turn = 0;
+	/** The voice was set by the page, not chosen by the learner. */
+	private fixed = false;
 
-	constructor() {
+	/**
+	 * With `voice`, that voice is always used: nothing is read from or saved to
+	 * the learner's choice. Without it, the remembered choice applies.
+	 */
+	constructor(options: { voice?: string } = {}) {
 		if (typeof window === 'undefined') return;
 		if (this.supported) {
 			this.readSystemVoices();
 			// Voices load after the page; the list is empty until then.
 			speechSynthesis.addEventListener('voiceschanged', this.readSystemVoices);
 		}
-		try {
+		if (options.voice) {
+			this.choice = options.voice;
+			this.fixed = true;
+		} else try {
 			const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
 			if (typeof saved?.choice === 'string') {
 				// Anything that is not a neural voice on offer means the device voice.
@@ -117,7 +126,7 @@ export class Speaker {
 		this.cancel();
 		this.choice = choice;
 		this.error = '';
-		try {
+		if (!this.fixed) try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify({ choice }));
 		} catch {
 			// Not remembered; still used now.
